@@ -1,0 +1,137 @@
+from __future__ import annotations
+
+from typing import Literal, Optional
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class AnalyzeRequest(BaseModel):
+    """Incoming payload for POST /api/analyze."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    project_name: str = Field(..., max_length=160)
+    project_category: str = Field(..., max_length=80)
+    original_request: str = Field(..., max_length=30000)
+    additional_context: Optional[str] = Field(default=None, max_length=8000)
+
+    @field_validator("project_name")
+    @classmethod
+    def validate_project_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Project name cannot be empty.")
+        return cleaned
+
+    @field_validator("project_category")
+    @classmethod
+    def validate_project_category(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Project category cannot be empty.")
+        return cleaned
+
+    @field_validator("original_request")
+    @classmethod
+    def validate_original_request(cls, value: str) -> str:
+        # Preserve original_request verbatim when valid so substring evidence matching
+        # checks against the client's exact input.
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Original client request cannot be empty.")
+        if len(cleaned) < 10:
+            raise ValueError(
+                "Original client request must be at least 10 characters long."
+            )
+        return value
+
+    @field_validator("additional_context")
+    @classmethod
+    def validate_additional_context(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class ConfirmedRequirement(BaseModel):
+    id: str
+    title: str
+    description: str
+    evidence_phrase: str
+    evidence_verified: bool = True
+    needs_review: bool = False
+    review_reason: Optional[str] = None
+    impact_area: Optional[str] = None
+
+
+class UnclearRequirement(BaseModel):
+    id: str
+    title: str
+    evidence_phrase: str
+    why_unclear: str
+    what_needs_clarification: str
+    evidence_verified: bool = True
+    needs_review: bool = False
+    review_reason: Optional[str] = None
+
+
+class MissingDecision(BaseModel):
+    id: str
+    decision: str
+    why_it_matters: str
+    suggested_question: str
+
+
+class ClarificationQuestionItem(BaseModel):
+    id: str
+    question: str
+    related_requirement: str
+    reason_for_asking: str
+    priority: Literal["critical", "important", "optional"] = "important"
+    target_category: Literal["unclear", "missing"] = "missing"
+
+
+class ProjectBriefOutput(BaseModel):
+    project_overview: str
+    project_objectives: str
+    confirmed_features: str
+    deliverables: str
+    project_constraints: str
+    client_responsibilities: str
+    developer_responsibilities: str
+    unresolved_decisions: str
+    clarification_questions: str
+    acceptance_criteria: str
+
+
+class AnalyzeResponse(BaseModel):
+    """Strict structured output returned by POST /api/analyze."""
+
+    project_name: str
+    project_category: str
+    summary: str
+    confirmed: list[ConfirmedRequirement]
+    unclear: list[UnclearRequirement]
+    missing: list[MissingDecision]
+    clarification_questions: list[ClarificationQuestionItem]
+    project_brief: ProjectBriefOutput
+
+
+class ErrorResponse(BaseModel):
+    error: str
+    code: str
+
+
+# Internal AI stage intermediate schemas validated by Pydantic before final assembly
+class RawStage1to4Output(BaseModel):
+    summary: str
+    confirmed: list[ConfirmedRequirement] = Field(default_factory=list)
+    unclear: list[UnclearRequirement] = Field(default_factory=list)
+    missing: list[MissingDecision] = Field(default_factory=list)
+
+
+class RawStage5to6Output(BaseModel):
+    clarification_questions: list[ClarificationQuestionItem] = Field(
+        default_factory=list
+    )
+    project_brief: ProjectBriefOutput

@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-inter: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #F7F5F0;
+  --color-charcoal: #18211F;
+  --color-accent: #F06435;
+  --color-forest: #2F7864;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #F7F5F0;
+    color: #18211F;
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+/* Scoped landing page typography helpers */
+.landing-heading {
+  font-family: var(--font-sans);
+}
+
+.landing-body {
+  font-family: var(--font-inter);
+}
+
+/* Temporary pre-entrance states removed immediately when WAAPI timeline runs */
+.hero-pending-fade {
+  opacity: 0;
+}
+
+.hero-pending-line {
+  transform: translateY(115%);
+}
+
+@keyframes briefready-chevron-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+@keyframes briefready-drift-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale(1.02);
+  }
+}
+
+@keyframes briefready-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.briefready-scroll-chevron {
+  animation: briefready-chevron-float 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.briefready-drift-slow {
+  animation: briefready-drift-slow 9s ease-in-out infinite;
+}
+
+.briefready-panel-enter {
+  animation: briefready-panel-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Scoped scroll-triggered reveal utilities */
+.landing-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 650ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 650ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.landing-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@keyframes briefready-signin-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.signin-enter {
+  animation: briefready-signin-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-pending-fade {
+    opacity: 1;
+  }
+
+  .hero-pending-line {
+    transform: none;
+  }
+
+  .briefready-scroll-chevron,
+  .briefready-drift-slow,
+  .briefready-panel-enter,
+  .signin-enter {
+    animation: none;
+  }
+
+  .landing-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Compact hero sizing on short landscape viewports */
+@media (max-height: 640px) and (min-width: 640px) {
+  .hero-landscape-headline {
+    font-size: clamp(1.85rem, 6.2vh, 3rem) !important;
+    line-height: 1.04 !important;
+  }
+
+  .hero-landscape-stack {
+    gap: 0.75rem !important;
+  }
+
+  .hero-landscape-pad {
+    padding-top: 5rem !important;
+    padding-bottom: 1.5rem !important;
+  }
+}
+
+@media print {
+  body {
+    background-color: #FFFFFF !important;
+    color: #18211F !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}
