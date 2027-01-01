@@ -87,6 +87,82 @@
   animation: briefready-panel-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* ------------------------------------------------------------------ */
+/* Workspace theme helpers — consume the per-route --ws-* tokens set   */
+/* by DashboardShell so every page shares one visual system.           */
+/* ------------------------------------------------------------------ */
+
+.ws-page-card {
+  background: var(--ws-surface, rgba(255, 255, 253, 0.94));
+  border: 1px solid var(--ws-border, rgba(24, 33, 31, 0.12));
+  backdrop-filter: blur(6px);
+}
+
+.ws-page-card-alt {
+  background: var(--ws-surface-alt, #f7f5f0);
+  border: 1px solid var(--ws-border, rgba(24, 33, 31, 0.12));
+}
+
+.ws-page-tint {
+  background: var(--ws-tint, rgba(185, 167, 245, 0.2));
+  border: 1px solid var(--ws-border, rgba(24, 33, 31, 0.12));
+}
+
+.ws-btn-gradient {
+  background: var(--ws-gradient, linear-gradient(135deg, #45213f, #f06435));
+  color: #fff;
+  transition:
+    filter 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.ws-btn-gradient:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.ws-btn-gradient:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ws-btn-gradient:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ws-accent-text {
+  color: var(--ws-accent, #45213f);
+}
+
+.ws-accent2-text {
+  color: var(--ws-accent-2, #f06435);
+}
+
+.ws-input {
+  background: var(--ws-surface-alt, #faf9f6);
+  border: 1px solid var(--ws-border, rgba(24, 33, 31, 0.15));
+  color: #18211f;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.ws-input:focus {
+  outline: none;
+  border-color: var(--ws-accent-2, #f06435);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ws-accent-2, #f06435) 22%, transparent);
+  background: #fff;
+}
+
+.ws-input::placeholder {
+  color: rgba(24, 33, 31, 0.4);
+}
+
+.ws-input:disabled {
+  opacity: 0.6;
+}
+
 /* Scoped scroll-triggered reveal utilities */
 .landing-reveal {
   opacity: 0;

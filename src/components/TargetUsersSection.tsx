@@ -71,7 +71,7 @@ export const TargetUsersSection: React.FC = () => {
             </div>
 
             <div className="mt-6 pt-4 border-t border-[#E6A6A6]/25 text-xs font-medium text-[#E6A6A6] leading-relaxed">
-              Takeaway: Clarify deliverables, revision limits, and missing assets prior
+              Takeaway: Clarify deliverables, revision limits, and assets not provided, prior
               to contract sign-off.
             </div>
           </article>
@@ -98,12 +98,12 @@ export const TargetUsersSection: React.FC = () => {
               </h3>
 
               <p className="mt-2.5 text-sm font-semibold text-[#F1E4D1] leading-snug">
-                Eliminate mid-sprint blockers caused by missing technical decisions.
+                Eliminate mid-sprint blockers caused by technical decisions not provided.
               </p>
 
               <p className="landing-body mt-3.5 text-sm leading-relaxed text-[#0C2422] font-medium">
                 Engineering teams lose velocity when tickets begin with vague stakeholder
-                requests. Surface missing API details, authentication rules, and edge
+                requests. Surface API details not provided, authentication rules, and edge
                 cases while requirements are still in planning.
               </p>
             </div>

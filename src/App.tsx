@@ -11,28 +11,56 @@ import { ProblemSection } from './components/ProblemSection';
 import { HowItWorksSection } from './components/HowItWorksSection';
 import { FeaturesSection } from './components/FeaturesSection';
 import { ExampleAnalysisSection } from './components/ExampleAnalysisSection';
+
 import { TargetUsersSection } from './components/TargetUsersSection';
 import { AboutAndCtaSection } from './components/AboutAndCtaSection';
 import { Footer } from './components/Footer';
-import { WorkspaceView } from './components/WorkspaceView';
 import { NewAnalysisView } from './components/NewAnalysisView';
 import type { AnalysisDraftInput } from './components/NewAnalysisView';
 import { AnalysisResultsView } from './components/AnalysisResultsView';
 import { ClarificationQuestionsView } from './components/ClarificationQuestionsView';
 import { ProjectBriefView } from './components/ProjectBriefView';
 import { SignInView } from './components/SignInView';
+import { ClientSignInView } from './components/ClientSignInView';
+import { ClientPortalView } from './components/ClientPortalView';
 import { DashboardShell } from './components/DashboardShell';
 import { DashboardView } from './components/DashboardView';
 import { ProjectsView } from './components/ProjectsView';
 import { HistoryView } from './components/HistoryView';
 import { SettingsView } from './components/SettingsView';
 import { SupportView } from './components/SupportView';
+import { CollaborationView } from './components/CollaborationView';
+import { FloatingAssistant } from './components/FloatingAssistant';
+import { applyBriefVersioning } from './utils/briefVersions';
 import {
   loadSavedAnalyses,
   loadWorkspacePreferences,
   saveAnalysesList,
   saveWorkspacePreferences,
 } from './data/storage';
+import {
+  DEMO_PROJECT_ID,
+  dismissDemoProjectSeed,
+  ensureDemoProjectSeed,
+  resetDemoProjectSeed,
+} from './data/demoProjectSeed';
+import {
+  getSession,
+  login as authLogin,
+  loginClient as authLoginClient,
+  logout as authLogout,
+  signUpAccount,
+} from './services/auth';
+import type { AuthSession, LoginResult } from './services/auth';
+import { getCloudSession, isCloudConfigured } from './services/cloudAuth';
+import {
+  cloudClientAction,
+  cloudDeleteAllProjects,
+  cloudDeleteProject,
+  cloudSaveProject,
+  fetchCloudProjects,
+  migrateLocalAnalysesOnce,
+} from './services/projectStore';
 import type {
   AppRoute,
   SavedAnalysis,
@@ -45,11 +73,11 @@ const APP_SHELL_ROUTES: AppRoute[] = [
   'results',
   'questions',
   'brief',
-  'workspace',
   'projects',
   'history',
   'settings',
   'support',
+  'collaboration',
 ];
 
 const ROUTE_LABELS: Record<AppRoute, string> = {
@@ -59,17 +87,18 @@ const ROUTE_LABELS: Record<AppRoute, string> = {
   results: 'Requirement Analysis',
   questions: 'Client Clarification Questions',
   brief: 'Project Brief',
-  workspace: 'Reference Walkthrough',
   projects: 'My Projects',
   history: 'Requirement History',
   settings: 'Settings',
   support: 'Help & Support',
+  collaboration: 'Collaboration',
   signin: 'Sign In',
+  'client-signin': 'Client Sign In',
+  'client-portal': 'Client Portal',
 };
 
 function parseHashRoute(): {
   route: AppRoute;
-  exampleId?: string;
   projectId?: string;
 } {
   const hash = window.location.hash;
@@ -121,16 +150,16 @@ function parseHashRoute(): {
   if (hash.startsWith('#/support')) {
     return { route: 'support' };
   }
-  if (hash.startsWith('#/workspace')) {
-    const query = hash.split('?')[1] || '';
-    const params = new URLSearchParams(query);
-    return {
-      route: 'workspace',
-      exampleId: params.get('example') || undefined,
-      projectId: params.get('project') || undefined,
-    };
+  if (hash.startsWith('#/collaboration')) {
+    return { route: 'collaboration' };
   }
-  if (hash.startsWith('#/signin')) {
+  if (hash.startsWith('#/client-signin')) {
+    return { route: 'client-signin' };
+  }
+  if (hash.startsWith('#/client-portal')) {
+    return { route: 'client-portal' };
+  }
+  if (hash.startsWith('#/signin') || hash.startsWith('#/workspace-entry')) {
     return { route: 'signin' };
   }
   return { route: 'landing' };
@@ -139,22 +168,74 @@ function parseHashRoute(): {
 export default function App() {
   const initial = parseHashRoute();
   const [route, setRoute] = useState<AppRoute>(initial.route);
-  const [workspaceExampleId, setWorkspaceExampleId] = useState<
-    string | undefined
-  >(initial.exampleId);
   const [activeProjectId, setActiveProjectId] = useState<string | undefined>(
     initial.projectId
   );
+  // Tracks which shared project the client portal currently has selected, so
+  // the global assistant's context follows project switches.
+  const [clientPortalProjectId, setClientPortalProjectId] = useState<
+    string | null
+  >(null);
   const [returnDraft, setReturnDraft] = useState<
     AnalysisDraftInput | undefined
   >(undefined);
 
-  const [savedAnalyses, setSavedAnalyses] = useState<SavedAnalysis[]>(() =>
-    loadSavedAnalyses()
-  );
+  const cloudMode = isCloudConfigured();
+  const [savedAnalyses, setSavedAnalyses] = useState<SavedAnalysis[]>(() => {
+    const stored = loadSavedAnalyses();
+    // Demo seed only applies to local demo mode — never pollute cloud data.
+    if (cloudMode) return stored;
+    const seeded = ensureDemoProjectSeed(stored);
+    if (seeded !== stored) {
+      saveAnalysesList(seeded);
+    }
+    return seeded;
+  });
   const [preferences, setPreferences] = useState<WorkspacePreferences>(() =>
     loadWorkspacePreferences()
   );
+  const [session, setSession] = useState<AuthSession | null>(() =>
+    cloudMode ? null : getSession()
+  );
+
+  // Restore a persisted Supabase session (async profile lookup).
+  useEffect(() => {
+    if (!cloudMode) return;
+    let cancelled = false;
+    void getCloudSession().then((s) => {
+      if (!cancelled && s) setSession(s);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudMode]);
+
+  // Cloud mode: load projects from Supabase (RLS-filtered) whenever the
+  // authenticated role changes; run one-time localStorage migration for owners.
+  useEffect(() => {
+    if (!cloudMode || !session) return;
+    let cancelled = false;
+    const isOwner = session.role === 'workspace-owner';
+    void (async () => {
+      if (isOwner) {
+        await migrateLocalAnalysesOnce(loadSavedAnalyses(), true);
+      }
+      const remote = await fetchCloudProjects();
+      if (!cancelled && remote.length > 0) {
+        setSavedAnalyses(remote);
+        saveAnalysesList(remote); // cache for resilience
+      } else if (!cancelled && isOwner) {
+        // Owner with no remote rows yet: keep local cache visible.
+        setSavedAnalyses(loadSavedAnalyses());
+      } else if (!cancelled) {
+        setSavedAnalyses([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cloudMode, session?.email, session?.role]);
   const [heroEntrancePhase, setHeroEntrancePhase] = useState<HeroEntrancePhase>(() => {
     if (typeof window === 'undefined') return 'done';
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -166,7 +247,6 @@ export default function App() {
     const onHashChange = () => {
       const next = parseHashRoute();
       setRoute(next.route);
-      setWorkspaceExampleId(next.exampleId);
       setActiveProjectId(next.projectId);
     };
     window.addEventListener('hashchange', onHashChange);
@@ -272,21 +352,6 @@ export default function App() {
         return;
       }
 
-      if (targetRoute === 'workspace') {
-        setWorkspaceExampleId(exampleId);
-        setActiveProjectId(projectId);
-        if (projectId) {
-          window.location.hash = `#/workspace?project=${encodeURIComponent(projectId)}`;
-        } else if (exampleId) {
-          window.location.hash = `#/workspace?example=${encodeURIComponent(exampleId)}`;
-        } else {
-          window.location.hash = '#/workspace';
-        }
-        setRoute('workspace');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-
       if (targetRoute === 'dashboard') {
         window.location.hash = '#/dashboard';
         setRoute('dashboard');
@@ -325,9 +390,30 @@ export default function App() {
         return;
       }
 
+      if (targetRoute === 'collaboration') {
+        window.location.hash = '#/collaboration';
+        setRoute('collaboration');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
       if (targetRoute === 'signin') {
         window.location.hash = '#/signin';
         setRoute('signin');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      if (targetRoute === 'client-signin') {
+        window.location.hash = '#/client-signin';
+        setRoute('client-signin');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      if (targetRoute === 'client-portal') {
+        window.location.hash = '#/client-portal';
+        setRoute('client-portal');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
@@ -359,16 +445,36 @@ export default function App() {
     [route]
   );
 
-  const handleSaveAnalysis = useCallback((record: SavedAnalysis) => {
-    setSavedAnalyses((prev) => {
-      const exists = prev.some((item) => item.id === record.id);
+  const handleSaveAnalysis = useCallback(
+    (record: SavedAnalysis) => {
+      const prevRecord = savedAnalyses.find((item) => item.id === record.id);
+      const versioned = applyBriefVersioning(prevRecord, record, 'system');
+      const exists = savedAnalyses.some((item) => item.id === record.id);
       const next = exists
-        ? prev.map((item) => (item.id === record.id ? record : item))
-        : [record, ...prev];
-      saveAnalysesList(next);
-      return next;
-    });
-  }, []);
+        ? savedAnalyses.map((item) => (item.id === record.id ? versioned : item))
+        : [versioned, ...savedAnalyses];
+      setSavedAnalyses(next);
+      saveAnalysesList(next); // local cache — never the source of truth in cloud mode
+
+      // Cloud sync: owners upsert the whole document; clients submit through
+      // the whitelist-merge endpoint. The authoritative response replaces
+      // the local record so both sides converge on the same data.
+      if (cloudMode && session) {
+        const isOwner = session.role === 'workspace-owner';
+        const pending = isOwner
+          ? cloudSaveProject(versioned)
+          : cloudClientAction(versioned.id, versioned);
+        void pending.then((remote) => {
+          if (remote) {
+            setSavedAnalyses((prev) =>
+              prev.map((item) => (item.id === remote.id ? remote : item))
+            );
+          }
+        });
+      }
+    },
+    [savedAnalyses, cloudMode, session]
+  );
 
   const handleAnalysisCompleted = useCallback(
     (saved: SavedAnalysis) => {
@@ -397,17 +503,38 @@ export default function App() {
     navigate('new-analysis');
   }, [navigate]);
 
-  const handleDeleteAnalysis = useCallback((id: string) => {
+  const handleDeleteAnalysis = useCallback(
+    (id: string) => {
+      if (id === DEMO_PROJECT_ID) {
+        dismissDemoProjectSeed();
+      }
+      if (cloudMode && session?.role === 'workspace-owner') {
+        void cloudDeleteProject(id);
+      }
+      setSavedAnalyses((prev) => {
+        const next = prev.filter((item) => item.id !== id);
+        saveAnalysesList(next);
+        return next;
+      });
+    },
+    [cloudMode, session?.role]
+  );
+
+  const handleClearAllProjects = useCallback(() => {
+    dismissDemoProjectSeed();
+    if (cloudMode && session?.role === 'workspace-owner') {
+      void cloudDeleteAllProjects();
+    }
+    setSavedAnalyses([]);
+    saveAnalysesList([]);
+  }, [cloudMode, session?.role]);
+
+  const handleResetDemoProject = useCallback(() => {
     setSavedAnalyses((prev) => {
-      const next = prev.filter((item) => item.id !== id);
+      const next = resetDemoProjectSeed(prev);
       saveAnalysesList(next);
       return next;
     });
-  }, []);
-
-  const handleClearAllProjects = useCallback(() => {
-    setSavedAnalyses([]);
-    saveAnalysesList([]);
   }, []);
 
   const handleSavePreferences = useCallback((prefs: WorkspacePreferences) => {
@@ -415,12 +542,232 @@ export default function App() {
     saveWorkspacePreferences(prefs);
   }, []);
 
+  const handleSignIn = useCallback(
+    async (email: string, password: string): Promise<LoginResult> => {
+      const result = await authLogin(email, password);
+      if (!result.ok || !result.session) {
+        return result;
+      }
+      setSession(result.session);
+      window.location.hash = '#/dashboard';
+      setRoute('dashboard');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return result;
+    },
+    []
+  );
+
+  const handleClientSignIn = useCallback(
+    async (email: string, password: string): Promise<LoginResult> => {
+      const result = await authLoginClient(email, password);
+      if (!result.ok || !result.session) {
+        return result;
+      }
+      setSession(result.session);
+      window.location.hash = '#/client-portal';
+      setRoute('client-portal');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return result;
+    },
+    []
+  );
+
+  const handleOwnerSignUp = useCallback(
+    async (
+      email: string,
+      password: string,
+      displayName: string
+    ): Promise<LoginResult> => {
+      const result = await signUpAccount(
+        email,
+        password,
+        'workspace-owner',
+        displayName
+      );
+      if (!result.ok || !result.session) return result;
+      setSession(result.session);
+      window.location.hash = '#/dashboard';
+      setRoute('dashboard');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return result;
+    },
+    []
+  );
+
+  const handleClientSignUp = useCallback(
+    async (
+      email: string,
+      password: string,
+      displayName: string
+    ): Promise<LoginResult> => {
+      const result = await signUpAccount(email, password, 'client', displayName);
+      if (!result.ok || !result.session) return result;
+      setSession(result.session);
+      window.location.hash = '#/client-portal';
+      setRoute('client-portal');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return result;
+    },
+    []
+  );
+
+  const handleClientLogout = useCallback(() => {
+    authLogout();
+    setSession(null);
+    window.location.hash = '#/client-signin';
+    setRoute('client-signin');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleToggleClientShare = useCallback(
+    (analysis: SavedAnalysis) => {
+      const sharing = !analysis.sharedWithClient;
+      let clientEmail: string | undefined;
+      if (sharing) {
+        if (cloudMode) {
+          // Cloud mode: the client must be a registered account — ask for
+          // their account email rather than guessing.
+          const entered = window.prompt(
+            'Enter the client account email to share this project with:',
+            analysis.sharedClientEmail ?? ''
+          );
+          if (entered === null) return; // cancelled
+          const trimmed = entered.trim().toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+            window.alert('Please enter a valid client account email.');
+            return;
+          }
+          clientEmail = trimmed;
+        } else {
+          clientEmail = 'client@briefready.demo';
+        }
+      }
+      const now = new Date().toISOString();
+      handleSaveAnalysis({
+        ...analysis,
+        sharedWithClient: sharing,
+        sharedClientEmail: clientEmail,
+        sharedAt: sharing ? now : analysis.sharedAt,
+        activityLog: [
+          ...(analysis.activityLog ?? []),
+          {
+            id: `act-${Date.now()}`,
+            type: 'project-shared' as const,
+            message: sharing
+              ? 'Project shared with the client for review.'
+              : 'Project unshared from the client portal.',
+            at: now,
+            actor: 'owner' as const,
+          },
+        ],
+        updatedAt: now,
+      });
+    },
+    [handleSaveAnalysis]
+  );
+
+  const handleLogout = useCallback(() => {
+    authLogout();
+    setSession(null);
+    window.location.hash = '#/';
+    setRoute('landing');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   const activeSavedAnalysis = activeProjectId
     ? savedAnalyses.find((item) => item.id === activeProjectId)
     : undefined;
 
+  const isAuthenticated = session !== null;
+  const isOwner = session?.role === 'workspace-owner';
+  const isClient = session?.role === 'client';
+
+  // One global assistant for every screen. Context is limited to data the
+  // current session is authorised to see; visitors get public info only.
+  const assistantRole: 'public' | 'workspace-owner' | 'client' = isOwner
+    ? 'workspace-owner'
+    : isClient
+    ? 'client'
+    : 'public';
+  const sharedForClient =
+    isClient && session
+      ? savedAnalyses.filter(
+          (a) =>
+            a.sharedWithClient &&
+            (a.sharedClientEmail ?? '').toLowerCase() ===
+              session.email.toLowerCase()
+        )
+      : [];
+  const assistantProject = isOwner
+    ? savedAnalyses.find((a) => a.id === activeProjectId) ?? savedAnalyses[0]
+    : isClient
+    ? sharedForClient.find((a) => a.id === clientPortalProjectId) ??
+      sharedForClient[0]
+    : undefined;
+  const floatingAssistant = (
+    <FloatingAssistant role={assistantRole} project={assistantProject} />
+  );
+
+  // Keep the assistant's client context in sync with portal project switches.
+  useEffect(() => {
+    const onProjectChanged = (e: Event) => {
+      setClientPortalProjectId((e as CustomEvent<string>).detail ?? null);
+    };
+    window.addEventListener('br-client-project-changed', onProjectChanged);
+    return () =>
+      window.removeEventListener('br-client-project-changed', onProjectChanged);
+  }, []);
+
+  // Role-aware redirects: keep each role inside its own portal.
+  useEffect(() => {
+    if (isClient && APP_SHELL_ROUTES.includes(route)) {
+      window.location.hash = '#/client-portal';
+      setRoute('client-portal');
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    if (
+      isOwner &&
+      (route === 'client-portal' || route === 'client-signin')
+    ) {
+      window.location.hash = '#/dashboard';
+      setRoute('dashboard');
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    if (route === 'signin' && session) {
+      const target = isClient ? '#/client-portal' : '#/dashboard';
+      const nextRoute = isClient ? 'client-portal' : 'dashboard';
+      window.location.hash = target;
+      setRoute(nextRoute);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (route === 'client-signin' && isClient) {
+      window.location.hash = '#/client-portal';
+      setRoute('client-portal');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [route, session, isClient, isOwner]);
+
+  // Workspace-owner routes require the Workspace Owner role.
+  if (APP_SHELL_ROUTES.includes(route) && !isOwner) {
+    return (
+      <>
+        <SignInView
+          onBackHome={() => navigate('landing')}
+          onSignIn={handleSignIn}
+          onSignUp={handleOwnerSignUp}
+          onClientSignIn={() => navigate('client-signin')}
+        />
+        {floatingAssistant}
+      </>
+    );
+  }
+
   if (APP_SHELL_ROUTES.includes(route)) {
     return (
+      <>
       <DashboardShell
         activeRoute={route}
         onNavigate={(nextRoute) => {
@@ -433,6 +780,9 @@ export default function App() {
         pageLabel={ROUTE_LABELS[route]}
         ownerName={preferences.ownerName}
         organizationName={preferences.organizationName}
+        userEmail={session?.email}
+        userRole={session?.role}
+        onLogout={handleLogout}
       >
         {route === 'dashboard' && (
           <DashboardView
@@ -440,9 +790,6 @@ export default function App() {
             onStartNewAnalysis={handleStartFreshAnalysis}
             onOpenAnalysis={(id) =>
               navigate('results', undefined, undefined, id)
-            }
-            onOpenExampleWalkthrough={() =>
-              navigate('workspace', undefined, 'modern-website')
             }
             onViewAllProjects={() => navigate('projects')}
           />
@@ -454,9 +801,6 @@ export default function App() {
             initialDraft={returnDraft}
             onAnalysisCompleted={handleAnalysisCompleted}
             onSaveDraft={handleSaveAnalysis}
-            onOpenExampleWalkthrough={() =>
-              navigate('workspace', undefined, 'modern-website')
-            }
             onViewDashboard={() => navigate('dashboard')}
           />
         )}
@@ -507,16 +851,6 @@ export default function App() {
           />
         )}
 
-        {route === 'workspace' && (
-          <WorkspaceView
-            initialExampleId={workspaceExampleId}
-            initialSavedAnalysis={activeSavedAnalysis}
-            defaultCategory={preferences.defaultProjectCategory}
-            onSaveAnalysis={handleSaveAnalysis}
-            onViewDashboard={() => navigate('dashboard')}
-          />
-        )}
-
         {route === 'projects' && (
           <ProjectsView
             analyses={savedAnalyses}
@@ -525,6 +859,7 @@ export default function App() {
               navigate('results', undefined, undefined, id)
             }
             onDeleteAnalysis={handleDeleteAnalysis}
+            onToggleClientShare={handleToggleClientShare}
           />
         )}
 
@@ -552,22 +887,100 @@ export default function App() {
             savedCount={savedAnalyses.length}
             onSavePreferences={handleSavePreferences}
             onClearAllProjects={handleClearAllProjects}
+            onResetDemoProject={handleResetDemoProject}
           />
         )}
 
         {route === 'support' && (
           <SupportView onStartNewAnalysis={handleStartFreshAnalysis} />
         )}
+
+        {route === 'collaboration' && (
+          <CollaborationView
+            analyses={savedAnalyses}
+            onUpdateAnalysis={handleSaveAnalysis}
+            onOpenAnalysis={(id) =>
+              navigate('results', undefined, undefined, id)
+            }
+            onOpenQuestions={(id) =>
+              navigate('questions', undefined, undefined, id)
+            }
+            onOpenHistory={(id) =>
+              navigate('history', undefined, undefined, id)
+            }
+          />
+        )}
+
       </DashboardShell>
+      {floatingAssistant}
+      </>
+    );
+  }
+
+  if (route === 'client-signin') {
+    if (isClient) {
+      return null;
+    }
+    return (
+      <>
+        <ClientSignInView
+          onBackHome={() => navigate('landing')}
+          onSignIn={handleClientSignIn}
+          onSignUp={handleClientSignUp}
+          onOwnerSignIn={() => navigate('signin')}
+        />
+        {floatingAssistant}
+      </>
+    );
+  }
+
+  if (route === 'client-portal') {
+    if (!isClient || !session) {
+      if (isOwner) {
+        return null;
+      }
+      return (
+        <>
+          <ClientSignInView
+            onBackHome={() => navigate('landing')}
+            onSignIn={handleClientSignIn}
+            onSignUp={handleClientSignUp}
+            onOwnerSignIn={() => navigate('signin')}
+          />
+          {floatingAssistant}
+        </>
+      );
+    }
+    return (
+      <>
+        <ClientPortalView
+          analyses={savedAnalyses}
+          clientEmail={session.email}
+          clientName={session.displayName}
+          ownerName={preferences.ownerName}
+          organizationName={preferences.organizationName}
+          onUpdateAnalysis={handleSaveAnalysis}
+          onLogout={handleClientLogout}
+        />
+        {floatingAssistant}
+      </>
     );
   }
 
   if (route === 'signin') {
+    if (isAuthenticated) {
+      return null;
+    }
     return (
-      <SignInView
-        onBackHome={() => navigate('landing')}
-        onOpenWorkspace={() => navigate('dashboard')}
-      />
+      <>
+        <SignInView
+          onBackHome={() => navigate('landing')}
+          onSignIn={handleSignIn}
+          onSignUp={handleOwnerSignUp}
+          onClientSignIn={() => navigate('client-signin')}
+        />
+        {floatingAssistant}
+      </>
     );
   }
 
@@ -578,6 +991,7 @@ export default function App() {
         onNavigate={navigate}
         activeSection={activeSection}
         entrancePhase={heroEntrancePhase}
+        isAuthenticated={isAuthenticated}
       />
 
       <main className="flex-1">
@@ -592,11 +1006,7 @@ export default function App() {
         <ProblemSection />
         <HowItWorksSection onOpenWorkspace={handleStartFreshAnalysis} />
         <FeaturesSection />
-        <ExampleAnalysisSection
-          onOpenExampleInWorkspace={(exampleId) =>
-            navigate('workspace', undefined, exampleId)
-          }
-        />
+        <ExampleAnalysisSection onStartAnalysis={handleStartFreshAnalysis} />
         <TargetUsersSection />
         <AboutAndCtaSection
           onOpenWorkspace={handleStartFreshAnalysis}
@@ -605,6 +1015,7 @@ export default function App() {
       </main>
 
       <Footer onNavigate={navigate} />
+      {floatingAssistant}
     </div>
   );
 }

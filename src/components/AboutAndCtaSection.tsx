@@ -34,13 +34,13 @@ export const AboutAndCtaSection: React.FC<AboutAndCtaSectionProps> = ({
                 ABOUT BRIEFREADY
               </p>
               <h2 className="landing-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#722F45] leading-tight text-balance">
-                From Unclear Client Requests to Verified Project Requirements.
+                From Ambiguous Client Requests to Verified Project Requirements.
               </h2>
               <p className="landing-body mt-5 text-base leading-[1.7] text-[#4C1C2C]/85">
                 BriefReady is built as a dedicated requirement intelligence layer between
                 raw client intake and engineering execution. Instead of jumping straight
                 from vague messages into estimates or design mockups, teams get a
-                structured space to verify facts, surface missing decisions, and agree on
+                structured space to verify facts, surface decisions not provided, and agree on
                 scope upfront.
               </p>
             </div>
@@ -217,15 +217,15 @@ export const AboutAndCtaSection: React.FC<AboutAndCtaSectionProps> = ({
                 <ul className="landing-body mt-4 space-y-2.5 text-sm font-medium text-[#123D35]/90">
                   <li className="flex items-start gap-2.5">
                     <span className="w-2 h-2 rounded-full bg-[#F3C969] mt-2 shrink-0" />
-                    <span>Evidence-linked Confirmed &amp; Unclear findings</span>
+                    <span>Evidence-linked Specified &amp; Needs Clarification findings</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <span className="w-2 h-2 rounded-full bg-[#123D35] mt-2 shrink-0" />
-                    <span>Missing technical decisions flagged upfront</span>
+                    <span>Unspecified technical decisions flagged upfront</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <span className="w-2 h-2 rounded-full bg-[#F8F0DF] mt-2 shrink-0" />
-                    <span>Editable brief with &ldquo;To be confirmed&rdquo; guardrails</span>
+                    <span>Editable brief with &ldquo;To be specified&rdquo; guardrails</span>
                   </li>
                 </ul>
               </div>

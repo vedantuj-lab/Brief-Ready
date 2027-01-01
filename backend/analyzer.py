@@ -267,7 +267,7 @@ def validate_and_reconcile_evidence(
                     ),
                     what_needs_clarification=(
                         "Human review required: confirm whether this requirement was explicitly "
-                        "requested by the client before including it in confirmed scope."
+                        "requested by the client before including it in specified scope."
                     ),
                     evidence_verified=False,
                     needs_review=True,
@@ -449,21 +449,21 @@ def _normalize_brief(
 ) -> ProjectBriefOutput:
     def _or_tbc(text: str) -> str:
         cleaned = (text or "").strip()
-        return cleaned if cleaned else "To be confirmed"
+        return cleaned if cleaned else "To be specified"
 
     # Strict scope integrity rule: never emit confirmed features or deliverables
     # when zero verified confirmed requirements exist.
     confirmed_features = (
-        _or_tbc(brief.confirmed_features) if confirmed else "To be confirmed"
+        _or_tbc(brief.confirmed_features) if confirmed else "To be specified"
     )
-    deliverables = _or_tbc(brief.deliverables) if confirmed else "To be confirmed"
+    deliverables = _or_tbc(brief.deliverables) if confirmed else "To be specified"
 
     unresolved = _or_tbc(brief.unresolved_decisions)
-    if (not unclear and not missing) and unresolved == "To be confirmed":
-        unresolved = "To be confirmed"
+    if (not unclear and not missing) and unresolved == "To be specified":
+        unresolved = "To be specified"
 
     questions_text = _or_tbc(brief.clarification_questions)
-    if questions and questions_text == "To be confirmed":
+    if questions and questions_text == "To be specified":
         questions_text = "\n".join(
             f"{idx}. {q.question}" for idx, q in enumerate(questions, start=1)
         )
@@ -554,7 +554,7 @@ async def run_requirement_analysis(payload: AnalyzeRequest) -> AnalyzeResponse:
         "STRICT RULES:\n"
         "- Use ONLY the verified 'confirmed' requirements for 'confirmed_features' and 'deliverables'.\n"
         "- NEVER invent deadlines, budgets, technologies, features, client/developer responsibilities, or acceptance criteria.\n"
-        "- For any section not explicitly supported by verified confirmed requirements or provided context, output exactly: \"To be confirmed\".\n"
+        "- For any section not explicitly supported by verified confirmed requirements or provided context, output exactly: \"To be specified\".\n"
         "- List unresolved unclear/missing findings in 'unresolved_decisions'."
     )
 

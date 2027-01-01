@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { compileQuestionsFromAnalysis } from '../data/questionsHelper';
+import { DeploymentManager } from './DeploymentManager';
 import type {
   AnalysisStatus,
   RequirementCategory,
@@ -314,78 +315,92 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-      {/* 1. Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-6 border-b border-[#18211F]/10">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#18211F]/65 mb-2">
-            <span className="font-semibold text-[#18211F]">
-              {analysis.projectName}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>{analysis.projectCategory}</span>
-            <span aria-hidden="true">·</span>
-            <label htmlFor="results-status-select" className="sr-only">
-              Analysis status
-            </label>
-            <select
-              id="results-status-select"
-              value={analysis.status}
-              onChange={(e) =>
-                handleStatusChange(e.target.value as AnalysisStatus)
-              }
-              className="text-xs font-semibold text-[#18211F] bg-white border border-[#18211F]/15 rounded-md px-2 py-0.5 focus:outline-none focus:ring-2 focus:ring-[#F06435] cursor-pointer"
-            >
-              {STATUS_OPTIONS.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
+      {/* 1. Header — Evidence Intelligence band */}
+      <div className="rounded-2xl overflow-hidden shadow-[0_18px_40px_-18px_rgba(18,60,53,0.45)]">
+        <div
+          className="px-6 py-7 sm:px-8"
+          style={{
+            backgroundImage:
+              'linear-gradient(120deg, #123C35 0%, #1E5C50 55%, #F28C45 150%)',
+          }}
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="text-white">
+              <div className="flex flex-wrap items-center gap-2 text-xs mb-2.5">
+                <span className="rounded-full bg-white/15 px-2.5 py-1 font-semibold text-[#D9F5EC] backdrop-blur-sm">
+                  {analysis.projectName}
+                </span>
+                <span className="rounded-full bg-white/10 px-2.5 py-1 font-semibold text-white/80">
+                  {analysis.projectCategory}
+                </span>
+                <label htmlFor="results-status-select" className="sr-only">
+                  Analysis status
+                </label>
+                <select
+                  id="results-status-select"
+                  value={analysis.status}
+                  onChange={(e) =>
+                    handleStatusChange(e.target.value as AnalysisStatus)
+                  }
+                  className="rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-[#55D6BE] cursor-pointer"
+                >
+                  {STATUS_OPTIONS.map((status) => (
+                    <option key={status} value={status} className="text-[#18211F]">
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                Requirement Analysis
+              </h1>
+              <p className="mt-1.5 max-w-xl text-sm text-[#D9F5EC]/85">
+                Evidence-linked findings verified against the original client
+                request.
+              </p>
+            </div>
+
+            {/* Additional Top Controls */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onReturnToOriginalRequest(analysis)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-sm"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Original Request</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onOpenHistoryPage(analysis.id)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-sm"
+              >
+                <History className="w-3.5 h-3.5" />
+                <span>Verification History</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onOpenBriefPage(analysis.id)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-sm"
+              >
+                <FileText className="w-3.5 h-3.5 text-[#55D6BE]" />
+                <span>Project Brief</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleGenerateClarificationQuestions}
+                disabled={!hasFindings}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-[#123C35] bg-gradient-to-r from-[#55D6BE] to-[#F4D58D] hover:brightness-110 disabled:opacity-45 disabled:pointer-events-none rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-[0_8px_20px_-8px_rgba(85,214,190,0.7)]"
+              >
+                <ListChecks className="w-3.5 h-3.5" />
+                <span>Generate Questions</span>
+              </button>
+            </div>
           </div>
-
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#18211F]">
-            Requirement Analysis
-          </h1>
-        </div>
-
-        {/* Additional Top Controls */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => onReturnToOriginalRequest(analysis)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#18211F] bg-white hover:bg-[#18211F]/5 border border-[#18211F]/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to Original Request</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onOpenHistoryPage(analysis.id)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#18211F] bg-white hover:bg-[#18211F]/5 border border-[#18211F]/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <History className="w-3.5 h-3.5" />
-            <span>Verification History</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onOpenBriefPage(analysis.id)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#18211F] bg-white hover:bg-[#18211F]/5 border border-[#18211F]/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <FileText className="w-3.5 h-3.5 text-[#2F7864]" />
-            <span>Open Project Brief</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleGenerateClarificationQuestions}
-            disabled={!hasFindings}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#F06435] hover:bg-[#DC5629] disabled:opacity-45 disabled:pointer-events-none rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <ListChecks className="w-3.5 h-3.5" />
-            <span>Generate Clarification Questions</span>
-          </button>
         </div>
       </div>
 
@@ -466,11 +481,11 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
               {analysis.analysisSummary
                 ? analysis.analysisSummary
                 : hasFindings
-                ? `${confirmedItems.length} explicitly confirmed ${
+                ? `${confirmedItems.length} explicitly specified ${
                     confirmedItems.length === 1 ? 'requirement' : 'requirements'
-                  }, ${unclearItems.length} unclear ${
+                  }, ${unclearItems.length} needs clarification ${
                     unclearItems.length === 1 ? 'statement' : 'statements'
-                  } needing definition, and ${missingItems.length} missing ${
+                  } needing definition, and ${missingItems.length} not provided ${
                     missingItems.length === 1 ? 'decision' : 'decisions'
                   }.`
                 : 'No backend analysis findings have been returned for this project yet.'}
@@ -482,7 +497,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                   {confirmedItems.length}
                 </div>
                 <div className="text-xs font-semibold text-[#2F7864]">
-                  Confirmed
+                  Specified
                 </div>
               </div>
               <div className="rounded-lg bg-[#F06435]/10 border border-[#F06435]/20 p-3">
@@ -490,7 +505,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                   {unclearItems.length}
                 </div>
                 <div className="text-xs font-semibold text-[#D64F22]">
-                  Unclear
+                  Needs Clarification
                 </div>
               </div>
               <div className="rounded-lg bg-[#FCF8EC] border border-[#D4AF5A]/45 p-3">
@@ -498,7 +513,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                   {missingItems.length}
                 </div>
                 <div className="text-xs font-semibold text-[#8A6510]">
-                  Missing
+                  Not Provided
                 </div>
               </div>
               <div className="rounded-lg bg-[#F7F5F0] border border-[#18211F]/12 p-3">
@@ -515,8 +530,8 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
           <div className="pt-4 border-t border-[#18211F]/10 text-xs text-[#18211F]/65 leading-relaxed space-y-1">
             <div>
               <strong className="text-[#18211F]">Classification standard:</strong>{' '}
-              Confirmed includes only explicitly stated items; assumptions are
-              never promoted to Confirmed.
+              Specified includes only explicitly stated items; assumptions are
+              never promoted to Specified.
             </div>
           </div>
         </div>
@@ -529,7 +544,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
             No extracted findings in this record yet.
           </p>
           <p className="text-sm text-[#18211F]/65 max-w-lg mx-auto leading-relaxed">
-            Once the backend analysis API returns Confirmed, Unclear, and Missing
+            Once the backend analysis API returns Specified, Needs Clarification, and Not Provided
             items for this request, they will populate the three sections below.
           </p>
           <div className="pt-2">
@@ -548,7 +563,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
       {/* 4. Three Main Analysis Sections */}
       {hasFindings && (
         <div className="space-y-8">
-          {/* A. CONFIRMED (Forest-green visual styling) */}
+          {/* A. SPECIFIED (Forest-green visual styling) */}
           <section
             aria-labelledby="confirmed-heading"
             className="rounded-xl border border-[#2F7864]/30 bg-white overflow-hidden"
@@ -561,7 +576,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                     id="confirmed-heading"
                     className="text-sm font-bold tracking-wide text-[#2F7864]"
                   >
-                    A. CONFIRMED
+                    A. SPECIFIED
                   </h2>
                   <p className="text-xs text-[#18211F]/65">
                     Only explicitly stated requirements supported by client wording.
@@ -576,7 +591,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
 
             {confirmedItems.length === 0 ? (
               <div className="p-6 text-sm text-[#18211F]/60">
-                No explicitly confirmed requirements were returned.
+                No explicitly specified requirements were returned.
               </div>
             ) : (
               <div className="divide-y divide-[#2F7864]/15">
@@ -669,10 +684,31 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                               <h3 className="text-base font-bold text-[#18211F]">
                                 {item.title}
                               </h3>
+                              {item.clientReview && (
+                                <span
+                                  title={item.clientReview.note}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                    item.clientReview.action === 'confirm'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : item.clientReview.action ===
+                                        'request-change'
+                                      ? 'bg-amber-50 text-amber-900 border-amber-300'
+                                      : 'bg-sky-50 text-sky-800 border-sky-200'
+                                  }`}
+                                >
+                                  Client:{' '}
+                                  {item.clientReview.action === 'confirm'
+                                    ? 'Specified'
+                                    : item.clientReview.action ===
+                                      'request-change'
+                                    ? 'Change requested'
+                                    : 'Asked clarification'}
+                                </span>
+                              )}
                               <span className="text-xs text-[#18211F]/55">
                                 {item.verificationSource ===
                                 'client_clarification'
-                                  ? '· Confirmed via later client clarification'
+                                  ? '· Specified via later client clarification'
                                   : '· Stated in original request'}
                               </span>
                               {item.needsReview && (
@@ -751,7 +787,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
             )}
           </section>
 
-          {/* B. UNCLEAR (Burnt-orange visual styling) */}
+          {/* B. NEEDS CLARIFICATION (Burnt-orange visual styling) */}
           <section
             aria-labelledby="unclear-heading"
             className="rounded-xl border border-[#F06435]/30 bg-white overflow-hidden"
@@ -764,7 +800,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                     id="unclear-heading"
                     className="text-sm font-bold tracking-wide text-[#D64F22]"
                   >
-                    B. UNCLEAR
+                    B. NEEDS CLARIFICATION
                   </h2>
                   <p className="text-xs text-[#18211F]/65">
                     Information mentioned in the request but not defined
@@ -780,7 +816,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
 
             {unclearItems.length === 0 ? (
               <div className="p-6 text-sm text-[#18211F]/60">
-                No unclear statements flagged.
+                No statements needing clarification flagged.
               </div>
             ) : (
               <div className="divide-y divide-[#F06435]/15">
@@ -844,7 +880,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                           </div>
                           <div>
                             <label className="block text-xs font-semibold text-[#18211F]/70 mb-1">
-                              Why It Is Unclear
+                              Why It Is Needs Clarification
                             </label>
                             <textarea
                               rows={2}
@@ -891,6 +927,27 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                               <h3 className="text-base font-bold text-[#18211F]">
                                 {item.title}
                               </h3>
+                              {item.clientReview && (
+                                <span
+                                  title={item.clientReview.note}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                    item.clientReview.action === 'confirm'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : item.clientReview.action ===
+                                        'request-change'
+                                      ? 'bg-amber-50 text-amber-900 border-amber-300'
+                                      : 'bg-sky-50 text-sky-800 border-sky-200'
+                                  }`}
+                                >
+                                  Client:{' '}
+                                  {item.clientReview.action === 'confirm'
+                                    ? 'Specified'
+                                    : item.clientReview.action ===
+                                      'request-change'
+                                    ? 'Change requested'
+                                    : 'Asked clarification'}
+                                </span>
+                              )}
                               {item.needsReview && (
                                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#946B13]">
                                   <Flag className="w-3 h-3" />
@@ -914,7 +971,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                               <div>
                                 <div className="text-xs font-semibold text-[#18211F]/55 mb-1">
-                                  Why it is unclear
+                                  Why it needs clarification
                                 </div>
                                 <p className="text-sm text-[#18211F]/80 leading-relaxed">
                                   {whyUnclearText}
@@ -922,7 +979,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                               </div>
                               <div>
                                 <div className="text-xs font-semibold text-[#D64F22] mb-1">
-                                  What needs clarification
+                                  What needs to be clarified
                                 </div>
                                 <p className="text-sm text-[#18211F]/85 leading-relaxed">
                                   {clarificationText}
@@ -975,7 +1032,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
             )}
           </section>
 
-          {/* C. MISSING (Muted yellow visual styling) */}
+          {/* C. NOT PROVIDED (Muted yellow visual styling) */}
           <section
             aria-labelledby="missing-heading"
             className="rounded-xl border border-[#D4AF5A]/55 bg-white overflow-hidden"
@@ -988,7 +1045,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                     id="missing-heading"
                     className="text-sm font-bold tracking-wide text-[#8A6510]"
                   >
-                    C. MISSING
+                    C. NOT PROVIDED
                   </h2>
                   <p className="text-xs text-[#18211F]/65">
                     Important decisions and implementation details not specified
@@ -1004,7 +1061,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
 
             {missingItems.length === 0 ? (
               <div className="p-6 text-sm text-[#18211F]/60">
-                No missing decisions identified.
+                No unprovided decisions identified.
               </div>
             ) : (
               <div className="divide-y divide-[#D4AF5A]/25">
@@ -1024,7 +1081,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                         >
                           <div>
                             <label className="block text-xs font-semibold text-[#18211F]/70 mb-1">
-                              Missing Decision
+                              Not Provided Decision
                             </label>
                             <input
                               type="text"
@@ -1082,6 +1139,27 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                               <h3 className="text-base font-bold text-[#18211F]">
                                 {item.title}
                               </h3>
+                              {item.clientReview && (
+                                <span
+                                  title={item.clientReview.note}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                    item.clientReview.action === 'confirm'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : item.clientReview.action ===
+                                        'request-change'
+                                      ? 'bg-amber-50 text-amber-900 border-amber-300'
+                                      : 'bg-sky-50 text-sky-800 border-sky-200'
+                                  }`}
+                                >
+                                  Client:{' '}
+                                  {item.clientReview.action === 'confirm'
+                                    ? 'Specified'
+                                    : item.clientReview.action ===
+                                      'request-change'
+                                    ? 'Change requested'
+                                    : 'Asked clarification'}
+                                </span>
+                              )}
                               {item.needsReview && (
                                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#8A6510]">
                                   <Flag className="w-3 h-3" />
@@ -1168,7 +1246,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                 Client Clarification Questions
               </h2>
               <p className="text-xs text-[#18211F]/65 mt-0.5">
-                Compiled directly from active Unclear and Missing findings.
+                Compiled directly from active Needs Clarification and Not Provided findings.
               </p>
             </div>
 
@@ -1208,7 +1286,7 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
           {analysis.questions.length === 0 ? (
             <div className="p-6 text-sm text-[#18211F]/65">
               Click &ldquo;Generate Clarification Questions&rdquo; above once
-              Unclear or Missing items are present.
+              Needs Clarification or Not Provided items are present.
             </div>
           ) : (
             <div className="divide-y divide-[#18211F]/10">
@@ -1217,11 +1295,22 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
                   key={q.id}
                   className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
-                  <div className="text-sm text-[#18211F] leading-relaxed">
-                    <span className="font-mono text-xs text-[#F06435] mr-2 tabular-nums">
-                      Q{index + 1}.
-                    </span>
-                    {q.question}
+                  <div className="min-w-0">
+                    <div className="text-sm text-[#18211F] leading-relaxed">
+                      <span className="font-mono text-xs text-[#F06435] mr-2 tabular-nums">
+                        Q{index + 1}.
+                      </span>
+                      {q.question}
+                    </div>
+                    {q.clientResponse && (
+                      <div className="mt-1.5 text-xs text-[#1E7A55]">
+                        <span className="font-bold">Client answer:</span>{' '}
+                        {q.clientResponse.answer}
+                        {q.clientResponse.reviewedAt
+                          ? ' · reviewed'
+                          : ' · awaiting your review'}
+                      </div>
+                    )}
                   </div>
                   <span className="text-xs text-[#18211F]/55 whitespace-nowrap shrink-0">
                     {q.relatedTo}
@@ -1232,6 +1321,12 @@ export const AnalysisResultsView: React.FC<AnalysisResultsViewProps> = ({
           )}
         </section>
       )}
+
+      {/* Deployment & Live Project Links — shared with the client portal */}
+      <DeploymentManager
+        analysis={analysis}
+        onUpdateAnalysis={onUpdateAnalysis}
+      />
     </div>
   );
 };

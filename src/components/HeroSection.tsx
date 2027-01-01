@@ -15,7 +15,7 @@ const HEADLINE_LINES = [
 
 const DESCRIPTION_LINES = [
   'Turn incomplete project requests into structured briefs,',
-  'identify missing decisions and clarify expectations before development begins.',
+  'identify decisions not provided and clarify expectations before development begins.',
 ];
 
 interface HeroSectionProps {

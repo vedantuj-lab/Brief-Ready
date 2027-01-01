@@ -51,14 +51,14 @@ const BRIEF_SECTIONS: BriefSectionConfig[] = [
     key: 'projectObjectives',
     number: '02',
     label: 'Project Objectives',
-    helper: 'Business or user goals confirmed by the client.',
+    helper: 'Business or user goals specified by the client.',
     rows: 3,
     tone: 'neutral',
   },
   {
     key: 'confirmedFeatures',
     number: '03',
-    label: 'Confirmed Features',
+    label: 'Specified Features',
     helper: 'Only features explicitly stated in the client request.',
     rows: 5,
     tone: 'confirmed',
@@ -76,7 +76,7 @@ const BRIEF_SECTIONS: BriefSectionConfig[] = [
     number: '05',
     label: 'Project Constraints',
     helper:
-      'Confirmed deadlines, budgets, or technical constraints ("To be confirmed" if unstated).',
+      'Specified deadlines, budgets, or technical constraints ("To be specified" if unstated).',
     rows: 3,
     tone: 'neutral',
   },
@@ -85,7 +85,7 @@ const BRIEF_SECTIONS: BriefSectionConfig[] = [
     number: '06',
     label: 'Client Responsibilities',
     helper:
-      'Confirmed assets, approvals, or content owned by the client ("To be confirmed" if unstated).',
+      'Specified assets, approvals, or content owned by the client ("To be specified" if unstated).',
     rows: 3,
     tone: 'neutral',
   },
@@ -94,7 +94,7 @@ const BRIEF_SECTIONS: BriefSectionConfig[] = [
     number: '07',
     label: 'Developer Responsibilities',
     helper:
-      'Confirmed implementation and delivery responsibilities ("To be confirmed" if unstated).',
+      'Specified implementation and delivery responsibilities ("To be specified" if unstated).',
     rows: 3,
     tone: 'neutral',
   },
@@ -102,7 +102,7 @@ const BRIEF_SECTIONS: BriefSectionConfig[] = [
     key: 'unresolvedDecisions',
     number: '08',
     label: 'Unresolved Decisions',
-    helper: 'Unclear statements and missing decisions pending client sign-off.',
+    helper: 'Statements needing clarification and decisions not provided, pending client sign-off.',
     rows: 4,
     tone: 'unresolved',
   },
@@ -119,7 +119,7 @@ const BRIEF_SECTIONS: BriefSectionConfig[] = [
     number: '10',
     label: 'Acceptance Criteria',
     helper:
-      'Populated only when explicitly supported by the client request; otherwise "To be confirmed".',
+      'Populated only when explicitly supported by the client request; otherwise "To be specified".',
     rows: 3,
     tone: 'neutral',
   },
@@ -142,16 +142,16 @@ export const ProjectBriefView: React.FC<ProjectBriefViewProps> = ({
     analysis
       ? analysis.structuredBrief ?? buildStructuredBriefFromAnalysis(analysis)
       : {
-          projectOverview: 'To be confirmed',
-          projectObjectives: 'To be confirmed',
-          confirmedFeatures: 'To be confirmed',
-          deliverables: 'To be confirmed',
-          projectConstraints: 'To be confirmed',
-          clientResponsibilities: 'To be confirmed',
-          developerResponsibilities: 'To be confirmed',
-          unresolvedDecisions: 'To be confirmed',
-          clarificationQuestions: 'To be confirmed',
-          acceptanceCriteria: 'To be confirmed',
+          projectOverview: 'To be specified',
+          projectObjectives: 'To be specified',
+          confirmedFeatures: 'To be specified',
+          deliverables: 'To be specified',
+          projectConstraints: 'To be specified',
+          clientResponsibilities: 'To be specified',
+          developerResponsibilities: 'To be specified',
+          unresolvedDecisions: 'To be specified',
+          clarificationQuestions: 'To be specified',
+          acceptanceCriteria: 'To be specified',
         }
   );
   const [status, setStatus] = useState<AnalysisStatus>(
@@ -176,18 +176,18 @@ export const ProjectBriefView: React.FC<ProjectBriefViewProps> = ({
   if (!analysis) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="bg-white rounded-xl border border-[#18211F]/12 p-8 sm:p-10 text-center space-y-4">
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#18211F]">
+        <div className="bg-white rounded-xl border border-[#18243A]/12 p-8 sm:p-10 text-center space-y-4">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#18243A]">
             Your Project Brief
           </h1>
-          <p className="text-sm text-[#18211F]/70 max-w-md mx-auto leading-relaxed">
+          <p className="text-sm text-[#18243A]/70 max-w-md mx-auto leading-relaxed">
             No project analysis is currently selected. Run a requirement analysis
             or open a saved project from My Projects to assemble its brief.
           </p>
           <button
             type="button"
             onClick={onStartNewAnalysis}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#F06435] hover:bg-[#DC5629] rounded-lg transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#18243A] bg-gradient-to-r from-[#9BD7B5] to-[#F5F0E6] hover:brightness-110 rounded-lg transition-colors cursor-pointer"
           >
             <span>Start New Analysis</span>
           </button>
@@ -225,7 +225,7 @@ export const ProjectBriefView: React.FC<ProjectBriefViewProps> = ({
     setTimeout(() => setSavedFeedback(false), 2400);
   };
 
-  const handleRegenerateFromConfirmed = () => {
+  const handleRegenerateFromSpecified = () => {
     const regenerated = buildStructuredBriefFromAnalysis(analysis);
     setBriefFields(regenerated);
     setHasUnsavedChanges(true);
@@ -262,7 +262,7 @@ export const ProjectBriefView: React.FC<ProjectBriefViewProps> = ({
     key: keyof StructuredProjectBrief,
     label: string
   ) => {
-    const content = briefFields[key] || 'To be confirmed';
+    const content = briefFields[key] || 'To be specified';
     try {
       await navigator.clipboard.writeText(`## ${label}\n${content}`);
       setCopiedSectionKey(key);
@@ -275,124 +275,141 @@ export const ProjectBriefView: React.FC<ProjectBriefViewProps> = ({
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
       {/* Action Header (hidden when printing) */}
-      <div className="no-print flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#18211F]/10">
-        <div>
-          <button
-            type="button"
-            onClick={() => onBackToAnalysis(analysis.id)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#18211F]/65 hover:text-[#18211F] transition-colors mb-2.5 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Requirement Analysis</span>
-          </button>
+      <div className="no-print rounded-2xl overflow-hidden shadow-[0_18px_40px_-18px_rgba(36,74,135,0.5)]">
+        <div
+          className="px-6 py-7 sm:px-8"
+          style={{
+            backgroundImage:
+              'linear-gradient(120deg, #18243A 0%, #244A87 55%, #9BD7B5 155%)',
+          }}
+        >
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+            <div className="text-white">
+              <button
+                type="button"
+                onClick={() => onBackToAnalysis(analysis.id)}
+                className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-white/75 transition-colors hover:text-white cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Requirement Analysis</span>
+              </button>
 
-          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#18211F]">
-            Your Project Brief
-          </h1>
-          <p className="mt-2 text-sm sm:text-base text-[#18211F]/75">
-            Everything confirmed, organised in one place.
-          </p>
-        </div>
+              <div className="text-xs text-white/70 mb-1.5">
+                <span className="font-semibold text-white">
+                  {analysis.projectName}
+                </span>{' '}
+                · {analysis.projectCategory}
+              </div>
 
-        {/* Documentation Toolbar */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenHistoryPage(analysis.id)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#18211F]/80 bg-white hover:bg-[#18211F]/5 border border-[#18211F]/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <History className="w-3.5 h-3.5" />
-            <span>Verification History</span>
-          </button>
+              <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
+                Your Project Brief
+              </h1>
+              <p className="mt-2 max-w-xl text-sm sm:text-base text-[#E9E4D2]/85">
+                Everything specified, organised in one place.
+              </p>
+            </div>
 
-          <button
-            type="button"
-            onClick={handleRegenerateFromConfirmed}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#18211F]/80 bg-white hover:bg-[#18211F]/5 border border-[#18211F]/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Sync from Confirmed</span>
-          </button>
+            {/* Documentation Toolbar */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onOpenHistoryPage(analysis.id)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-sm"
+              >
+                <History className="w-3.5 h-3.5" />
+                <span>Verification History</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={handleCopyChecklist}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#18211F] bg-white hover:bg-[#18211F]/5 border border-[#18211F]/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {copiedChecklist ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-[#2F7864]" />
-                <span>Checklist Copied</span>
-              </>
-            ) : (
-              <>
-                <CheckSquare className="w-3.5 h-3.5" />
-                <span>Copy Checklist</span>
-              </>
-            )}
-          </button>
+              <button
+                type="button"
+                onClick={handleRegenerateFromSpecified}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-sm"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Sync from Specified</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={handleCopyBrief}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#18211F] bg-white hover:bg-[#18211F]/5 border border-[#18211F]/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {copiedBrief ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-[#2F7864]" />
-                <span>Brief Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5" />
-                <span>Copy Brief</span>
-              </>
-            )}
-          </button>
+              <button
+                type="button"
+                onClick={handleCopyChecklist}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-sm"
+              >
+                {copiedChecklist ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-[#9BD7B5]" />
+                    <span>Checklist Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckSquare className="w-3.5 h-3.5" />
+                    <span>Copy Checklist</span>
+                  </>
+                )}
+              </button>
 
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#18211F] bg-white hover:bg-[#18211F]/5 border border-[#18211F]/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Print / PDF</span>
-          </button>
+              <button
+                type="button"
+                onClick={handleCopyBrief}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-sm"
+              >
+                {copiedBrief ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-[#9BD7B5]" />
+                    <span>Brief Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy Brief</span>
+                  </>
+                )}
+              </button>
 
-          <button
-            type="button"
-            onClick={handleSaveBrief}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#F06435] hover:bg-[#DC5629] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {savedFeedback ? (
-              <>
-                <Check className="w-3.5 h-3.5" />
-                <span>Saved</span>
-              </>
-            ) : (
-              <>
-                <Save className="w-3.5 h-3.5" />
-                <span>
-                  {hasUnsavedChanges ? 'Save Changes*' : 'Save Changes'}
-                </span>
-              </>
-            )}
-          </button>
+              <button
+                type="button"
+                onClick={handlePrint}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-sm"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print / PDF</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSaveBrief}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#18243A] bg-gradient-to-r from-[#9BD7B5] to-[#F5F0E6] hover:brightness-110 rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-[0_8px_20px_-8px_rgba(155,215,181,0.6)]"
+              >
+                {savedFeedback ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Saved</span>
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-3.5 h-3.5" />
+                    <span>
+                      {hasUnsavedChanges ? 'Save Changes*' : 'Save Changes'}
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Document Sheet */}
-      <article className="print-sheet bg-white rounded-xl border border-[#18211F]/12 shadow-[0_2px_6px_rgba(24,33,31,0.03),0_18px_40px_-18px_rgba(24,33,31,0.08)] overflow-hidden">
+      <article className="print-sheet bg-white rounded-xl border border-[#18243A]/12 shadow-[0_2px_6px_rgba(24,33,31,0.03),0_18px_40px_-18px_rgba(24,33,31,0.08)] overflow-hidden">
         {/* Document Metadata Header */}
-        <div className="px-6 py-5 sm:px-8 bg-[#FAF9F6] border-b border-[#18211F]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="px-6 py-5 sm:px-8 bg-[#FAF9F6] border-b border-[#18243A]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="text-xs font-semibold text-[#2F7864]">
+            <div className="text-xs font-semibold text-[#1E7A55]">
               BriefReady Project Documentation
             </div>
-            <h2 className="mt-1 text-xl font-bold text-[#18211F] tracking-tight">
+            <h2 className="mt-1 text-xl font-bold text-[#18243A] tracking-tight">
               {analysis.projectName}
             </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#18211F]/65">
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#18243A]/65">
               <span>{analysis.projectCategory}</span>
               <span aria-hidden="true">·</span>
               <span>
@@ -411,7 +428,7 @@ export const ProjectBriefView: React.FC<ProjectBriefViewProps> = ({
           <div className="flex items-center gap-2.5">
             <label
               htmlFor="brief-doc-status"
-              className="text-xs font-semibold text-[#18211F]/60"
+              className="text-xs font-semibold text-[#18243A]/60"
             >
               Document Status
             </label>
@@ -423,7 +440,7 @@ export const ProjectBriefView: React.FC<ProjectBriefViewProps> = ({
                 setHasUnsavedChanges(true);
                 setSavedFeedback(false);
               }}
-              className="rounded-lg border border-[#18211F]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#18211F] focus:outline-none focus:ring-2 focus:ring-[#F06435] cursor-pointer"
+              className="rounded-lg border border-[#18243A]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#18243A] focus:outline-none focus:ring-2 focus:ring-[#244A87] cursor-pointer"
             >
               {STATUS_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -432,26 +449,54 @@ export const ProjectBriefView: React.FC<ProjectBriefViewProps> = ({
               ))}
             </select>
           </div>
+
+          {analysis.briefApproval &&
+            analysis.briefApproval.status !== 'awaiting-review' && (
+              <div
+                className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${
+                  analysis.briefApproval.status === 'approved'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                    : 'bg-amber-50 text-amber-900 border-amber-300'
+                }`}
+                title={
+                  analysis.briefApproval.note
+                    ? `Client note: ${analysis.briefApproval.note}`
+                    : undefined
+                }
+              >
+                {analysis.briefApproval.status === 'approved'
+                  ? `Approved by client${
+                      analysis.briefApproval.at
+                        ? ` · ${formatShortDate(analysis.briefApproval.at)}`
+                        : ''
+                    }`
+                  : `Client requested changes${
+                      analysis.briefApproval.at
+                        ? ` · ${formatShortDate(analysis.briefApproval.at)}`
+                        : ''
+                    }`}
+              </div>
+            )}
         </div>
 
-        {/* Strict Confirmed-Only Rule Banner */}
-        <div className="no-print px-6 py-3 sm:px-8 bg-[#2F7864]/6 border-b border-[#18211F]/10 text-xs text-[#18211F]/75">
-          <strong className="text-[#2F7864]">Scope integrity rule:</strong>{' '}
-          Confirmed sections reflect only explicitly confirmed requirements.
+        {/* Strict Specified-Only Rule Banner */}
+        <div className="no-print px-6 py-3 sm:px-8 bg-[#1E7A55]/8 border-b border-[#18243A]/10 text-xs text-[#18243A]/75">
+          <strong className="text-[#1E7A55]">Scope integrity rule:</strong>{' '}
+          Specified sections reflect only explicitly specified requirements.
           Unverified or unstated details remain marked{' '}
-          <span className="font-mono text-[#18211F]">To be confirmed</span>{' '}
+          <span className="font-mono text-[#18243A]">To be specified</span>{' '}
           until agreed with the client.
         </div>
 
         {/* 10 Editable Brief Sections */}
-        <div className="divide-y divide-[#18211F]/10">
+        <div className="divide-y divide-[#18243A]/10">
           {BRIEF_SECTIONS.map((section) => {
             const labelColor =
               section.tone === 'confirmed'
-                ? 'text-[#2F7864]'
+                ? 'text-[#1E7A55]'
                 : section.tone === 'unresolved'
-                ? 'text-[#D64F22]'
-                : 'text-[#18211F]';
+                ? 'text-[#A85B32]'
+                : 'text-[#18243A]';
 
             return (
               <div key={section.key} className="px-6 py-5 sm:px-8 space-y-2">
@@ -461,12 +506,12 @@ export const ProjectBriefView: React.FC<ProjectBriefViewProps> = ({
                       htmlFor={`brief-section-${section.key}`}
                       className={`text-sm font-bold tracking-tight ${labelColor}`}
                     >
-                      <span className="font-mono text-xs text-[#18211F]/45 mr-2 tabular-nums">
+                      <span className="font-mono text-xs text-[#18243A]/45 mr-2 tabular-nums">
                         {section.number}.
                       </span>
                       {section.label}
                     </label>
-                    <div className="no-print text-xs text-[#18211F]/55">
+                    <div className="no-print text-xs text-[#18243A]/55">
                       {section.helper}
                     </div>
                   </div>
@@ -475,12 +520,12 @@ export const ProjectBriefView: React.FC<ProjectBriefViewProps> = ({
                     onClick={() =>
                       handleCopySection(section.key, section.label)
                     }
-                    className="no-print self-start sm:self-center inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#18211F]/70 hover:text-[#18211F] bg-[#F7F5F0] hover:bg-[#18211F]/8 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="no-print self-start sm:self-center inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#18243A]/70 hover:text-[#18243A] bg-[#F1EDE2] hover:bg-[#18243A]/8 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {copiedSectionKey === section.key ? (
                       <>
-                        <Check className="w-3 h-3 text-[#2F7864]" />
-                        <span className="text-[#2F7864]">Copied</span>
+                        <Check className="w-3 h-3 text-[#1E7A55]" />
+                        <span className="text-[#1E7A55]">Copied</span>
                       </>
                     ) : (
                       <>
@@ -498,7 +543,7 @@ export const ProjectBriefView: React.FC<ProjectBriefViewProps> = ({
                   onChange={(e) =>
                     handleFieldChange(section.key, e.target.value)
                   }
-                  className="w-full rounded-lg border border-[#18211F]/12 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#18211F] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#F06435] focus:bg-white transition-colors"
+                  className="w-full rounded-lg border border-[#18243A]/12 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#18243A] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#244A87] focus:bg-white transition-colors"
                 />
               </div>
             );
@@ -506,14 +551,14 @@ export const ProjectBriefView: React.FC<ProjectBriefViewProps> = ({
         </div>
 
         {/* Preserved Original Client Request Reference */}
-        <div className="px-6 py-6 sm:px-8 bg-[#FAF9F6] border-t border-[#18211F]/10 space-y-2">
+        <div className="px-6 py-6 sm:px-8 bg-[#FAF9F6] border-t border-[#18243A]/10 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold text-[#18211F]/75">
+            <h3 className="text-xs font-bold text-[#18243A]/75">
               Original Client Request (Preserved Verbatim)
             </h3>
-            <span className="text-[11px] text-[#18211F]/50">Read-only source</span>
+            <span className="text-[11px] text-[#18243A]/50">Read-only source</span>
           </div>
-          <p className="text-sm leading-relaxed text-[#18211F]/85 whitespace-pre-wrap rounded-lg border border-[#18211F]/10 bg-white p-4">
+          <p className="text-sm leading-relaxed text-[#18243A]/85 whitespace-pre-wrap rounded-lg border border-[#18243A]/10 bg-white p-4">
             {analysis.rawRequest || 'No original client request recorded.'}
           </p>
         </div>

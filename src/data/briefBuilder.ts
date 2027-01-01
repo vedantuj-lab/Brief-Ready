@@ -3,15 +3,15 @@ import type { SavedAnalysis, StructuredProjectBrief } from '../types/brief';
 
 /**
  * Generates the 10-section Project Brief strictly from verified analysis data.
- * Only Confirmed requirements are placed into confirmed scope.
- * Unresolved or unstated sections explicitly display "To be confirmed" — never
+ * Only Specified requirements are placed into specified scope.
+ * Unresolved or unstated sections explicitly display "To be specified" — never
  * inventing deadlines, budgets, technologies, features, responsibilities, or
  * unsupported acceptance criteria.
  */
 export function buildStructuredBriefFromAnalysis(
   analysis: SavedAnalysis
 ): StructuredProjectBrief {
-  const confirmed = analysis.requirements.filter(
+  const specified = analysis.requirements.filter(
     (r) => r.category === 'confirmed'
   );
   const unclear = analysis.requirements.filter((r) => r.category === 'unclear');
@@ -33,47 +33,47 @@ export function buildStructuredBriefFromAnalysis(
   }
 
   const confirmedFeaturesText =
-    confirmed.length > 0
-      ? confirmed
+    specified.length > 0
+      ? specified
           .map((item) => {
             const sourceTag =
               item.verificationSource === 'client_clarification'
-                ? ' [Confirmed via client clarification]'
+                ? ' [Specified via client clarification]'
                 : ' [Stated in original request]';
             return `- ${item.title}: ${item.detail}${sourceTag}`;
           })
           .join('\n')
-      : 'To be confirmed';
+      : 'To be specified';
 
   const deliverablesText =
-    confirmed.length > 0
-      ? confirmed
+    specified.length > 0
+      ? specified
           .map((item) => {
             const sourceTag =
               item.verificationSource === 'client_clarification'
-                ? ' (Confirmed via client clarification)'
+                ? ' (Specified via client clarification)'
                 : '';
             return `- ${item.title}${sourceTag}`;
           })
           .join('\n')
-      : 'To be confirmed';
+      : 'To be specified';
 
   const unresolvedLines: string[] = [];
   unclear.forEach((item) => {
     unresolvedLines.push(
-      `- [Unclear] ${item.title}: ${item.whatNeedsClarification || item.whyUnclear || item.detail}`
+      `- [Needs Clarification] ${item.title}: ${item.whatNeedsClarification || item.whyUnclear || item.detail}`
     );
   });
   missing.forEach((item) => {
     unresolvedLines.push(
-      `- [Missing] ${item.title}: ${item.whyItMatters || item.detail}`
+      `- [Not Provided] ${item.title}: ${item.whyItMatters || item.detail}`
     );
   });
 
   const unresolvedText =
     unresolvedLines.length > 0
       ? unresolvedLines.join('\n')
-      : 'To be confirmed';
+      : 'To be specified';
 
   const questionsText =
     questions.length > 0
@@ -83,10 +83,10 @@ export function buildStructuredBriefFromAnalysis(
               `${idx + 1}. ${q.question}${q.answered ? ' [Answered]' : ''}`
           )
           .join('\n')
-      : 'To be confirmed';
+      : 'To be specified';
 
-  // Acceptance criteria only if explicitly supported by confirmed requirements
-  const supportedCriteria = confirmed.filter(
+  // Acceptance criteria only if explicitly supported by specified requirements
+  const supportedCriteria = specified.filter(
     (item) =>
       item.impactArea?.toLowerCase().includes('acceptance') ||
       item.detail.toLowerCase().includes('must ')
@@ -97,16 +97,16 @@ export function buildStructuredBriefFromAnalysis(
       ? supportedCriteria
           .map((item) => `- ${item.title}: ${item.detail}`)
           .join('\n')
-      : 'To be confirmed';
+      : 'To be specified';
 
   return {
     projectOverview: overviewParts.join('\n'),
-    projectObjectives: 'To be confirmed',
+    projectObjectives: 'To be specified',
     confirmedFeatures: confirmedFeaturesText,
     deliverables: deliverablesText,
-    projectConstraints: 'To be confirmed',
-    clientResponsibilities: 'To be confirmed',
-    developerResponsibilities: 'To be confirmed',
+    projectConstraints: 'To be specified',
+    clientResponsibilities: 'To be specified',
+    developerResponsibilities: 'To be specified',
     unresolvedDecisions: unresolvedText,
     clarificationQuestions: questionsText,
     acceptanceCriteria: acceptanceText,
@@ -123,34 +123,34 @@ export function formatBriefAsMarkdown(
     `Status: ${analysis.status}`,
     '',
     '## 1. Project Overview',
-    brief.projectOverview || 'To be confirmed',
+    brief.projectOverview || 'To be specified',
     '',
     '## 2. Project Objectives',
-    brief.projectObjectives || 'To be confirmed',
+    brief.projectObjectives || 'To be specified',
     '',
-    '## 3. Confirmed Features',
-    brief.confirmedFeatures || 'To be confirmed',
+    '## 3. Specified Features',
+    brief.confirmedFeatures || 'To be specified',
     '',
     '## 4. Deliverables',
-    brief.deliverables || 'To be confirmed',
+    brief.deliverables || 'To be specified',
     '',
     '## 5. Project Constraints',
-    brief.projectConstraints || 'To be confirmed',
+    brief.projectConstraints || 'To be specified',
     '',
     '## 6. Client Responsibilities',
-    brief.clientResponsibilities || 'To be confirmed',
+    brief.clientResponsibilities || 'To be specified',
     '',
     '## 7. Developer Responsibilities',
-    brief.developerResponsibilities || 'To be confirmed',
+    brief.developerResponsibilities || 'To be specified',
     '',
     '## 8. Unresolved Decisions',
-    brief.unresolvedDecisions || 'To be confirmed',
+    brief.unresolvedDecisions || 'To be specified',
     '',
     '## 9. Clarification Questions',
-    brief.clarificationQuestions || 'To be confirmed',
+    brief.clarificationQuestions || 'To be specified',
     '',
     '## 10. Acceptance Criteria',
-    brief.acceptanceCriteria || 'To be confirmed',
+    brief.acceptanceCriteria || 'To be specified',
     '',
     '---',
     '## Original Client Request (Preserved)',
@@ -162,7 +162,7 @@ export function formatChecklistAsMarkdown(
   analysis: SavedAnalysis,
   brief: StructuredProjectBrief
 ): string {
-  const confirmed = analysis.requirements.filter(
+  const specified = analysis.requirements.filter(
     (r) => r.category === 'confirmed'
   );
   const unclear = analysis.requirements.filter((r) => r.category === 'unclear');
@@ -172,15 +172,15 @@ export function formatChecklistAsMarkdown(
   const lines: string[] = [
     `# Project Readiness Checklist — ${analysis.projectName}`,
     '',
-    '## Confirmed Features Scope',
+    '## Specified Features Scope',
   ];
 
-  if (confirmed.length > 0) {
-    confirmed.forEach((item) => {
+  if (specified.length > 0) {
+    specified.forEach((item) => {
       lines.push(`- [ ] ${item.title}`);
     });
   } else {
-    lines.push(`- [ ] Confirm initial features (${brief.confirmedFeatures || 'To be confirmed'})`);
+    lines.push(`- [ ] Confirm initial features (${brief.confirmedFeatures || 'To be specified'})`);
   }
 
   lines.push('', '## Unresolved Decisions to Close');

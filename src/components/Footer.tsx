@@ -25,7 +25,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <span>BriefReady</span>
             </a>
             <p className="text-sm text-[#18211F]/75 leading-relaxed max-w-sm">
-              From Unclear Client Requests to Verified Project Requirements.
+              From Ambiguous Client Requests to Verified Project Requirements.
             </p>
             <p className="text-xs text-[#18211F]/55 leading-relaxed max-w-sm">
               Requirement intelligence platform for turning ambiguous client intake into
@@ -90,7 +90,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate('workspace')}
+                  onClick={() => onNavigate('signin')}
                   className="hover:text-[#18211F] transition-colors cursor-pointer"
                 >
                   Workspace
@@ -105,6 +105,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   Sign In
                 </button>
               </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('client-signin')}
+                  className="hover:text-[#18211F] transition-colors cursor-pointer"
+                >
+                  Client Login
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -115,10 +124,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </h3>
             <ul className="space-y-2 text-sm text-[#18211F]/70">
               <li>AI Requirement Extraction</li>
-              <li>Confirmed / Unclear / Missing Triage</li>
+              <li>Specified / Needs Clarification / Not Provided Triage</li>
               <li>Evidence-Linked Findings</li>
               <li>Ambiguity Detection</li>
-              <li>Missing Information Analysis</li>
+              <li>Not Provided Analysis</li>
               <li>Client Question Generation</li>
               <li>Editable Project Brief</li>
             </ul>

@@ -7,6 +7,7 @@ import type {
   RequirementItem,
   StructuredProjectBrief,
 } from '../types/brief';
+import { apiUrl } from './apiBase';
 
 export type AnalyzeRequirementsOutcome =
   | {
@@ -21,7 +22,7 @@ export type AnalyzeRequirementsOutcome =
       statusCode?: number;
     };
 
-interface BackendConfirmedItem {
+interface BackendSpecifiedItem {
   id: string;
   title: string;
   description: string;
@@ -32,7 +33,7 @@ interface BackendConfirmedItem {
   impact_area?: string | null;
 }
 
-interface BackendUnclearItem {
+interface BackendNeedsClarificationItem {
   id: string;
   title: string;
   evidence_phrase: string;
@@ -43,7 +44,7 @@ interface BackendUnclearItem {
   review_reason?: string | null;
 }
 
-interface BackendMissingItem {
+interface BackendNotProvidedItem {
   id: string;
   decision: string;
   why_it_matters: string;
@@ -76,14 +77,14 @@ interface BackendAnalyzeResponse {
   project_name: string;
   project_category: string;
   summary: string;
-  confirmed: BackendConfirmedItem[];
-  unclear: BackendUnclearItem[];
-  missing: BackendMissingItem[];
+  confirmed: BackendSpecifiedItem[];
+  unclear: BackendNeedsClarificationItem[];
+  missing: BackendNotProvidedItem[];
   clarification_questions: BackendQuestionItem[];
   project_brief: BackendProjectBrief;
 }
 
-const ANALYZE_ENDPOINT = '/api/analyze';
+const ANALYZE_ENDPOINT = apiUrl('/api/analyze');
 
 function mapBackendResponseToFrontend(
   raw: BackendAnalyzeResponse
@@ -159,17 +160,17 @@ function mapBackendResponseToFrontend(
 
   const pb = raw.project_brief || {};
   const structuredBrief: StructuredProjectBrief = {
-    projectOverview: pb.project_overview || raw.summary || 'To be confirmed',
-    projectObjectives: pb.project_objectives || 'To be confirmed',
-    confirmedFeatures: pb.confirmed_features || 'To be confirmed',
-    deliverables: pb.deliverables || 'To be confirmed',
-    projectConstraints: pb.project_constraints || 'To be confirmed',
-    clientResponsibilities: pb.client_responsibilities || 'To be confirmed',
+    projectOverview: pb.project_overview || raw.summary || 'To be specified',
+    projectObjectives: pb.project_objectives || 'To be specified',
+    confirmedFeatures: pb.confirmed_features || 'To be specified',
+    deliverables: pb.deliverables || 'To be specified',
+    projectConstraints: pb.project_constraints || 'To be specified',
+    clientResponsibilities: pb.client_responsibilities || 'To be specified',
     developerResponsibilities:
-      pb.developer_responsibilities || 'To be confirmed',
-    unresolvedDecisions: pb.unresolved_decisions || 'To be confirmed',
-    clarificationQuestions: pb.clarification_questions || 'To be confirmed',
-    acceptanceCriteria: pb.acceptance_criteria || 'To be confirmed',
+      pb.developer_responsibilities || 'To be specified',
+    unresolvedDecisions: pb.unresolved_decisions || 'To be specified',
+    clarificationQuestions: pb.clarification_questions || 'To be specified',
+    acceptanceCriteria: pb.acceptance_criteria || 'To be specified',
   };
 
   return {

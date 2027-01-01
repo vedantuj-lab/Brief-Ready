@@ -50,15 +50,15 @@ const WORKFLOW_STAGES: WorkflowStage[] = [
     number: '03',
     title: 'Classify requirements',
     description:
-      'Separate verified scope from assumptions: Confirmed requirements, Unclear subjective wording, and Missing project decisions.',
+      'Separate verified scope from assumptions: Specified requirements, ambiguous subjective wording, and decisions not provided.',
     accentBg: 'bg-[#B9A7F5] text-[#221A40]',
     accentText: 'text-[#221A40]',
     badgeLabel: '3-Tier Triage',
-    previewMeta: 'Confirmed / Unclear / Missing',
+    previewMeta: 'Specified / Needs Clarification / Not Provided',
   },
   {
     number: '04',
-    title: 'Detect ambiguity and missing information',
+    title: 'Detect ambiguity and unspecified information',
     description:
       'Flag loaded phrases and silent technical gaps, then map them directly into client-ready clarification questions.',
     accentBg: 'bg-[#D6F36A] text-[#133A2E]',
@@ -70,7 +70,7 @@ const WORKFLOW_STAGES: WorkflowStage[] = [
     number: '05',
     title: 'Generate an actionable project brief',
     description:
-      'Assemble verified scope, explicit "To be confirmed" boundaries, and open questions into an editable brief ready for sign-off.',
+      'Assemble verified scope, explicit "To be specified" boundaries, and open questions into an editable brief ready for sign-off.',
     accentBg: 'bg-[#F4F2EA] text-[#115E4B]',
     accentText: 'text-[#115E4B]',
     badgeLabel: 'Sign-Off Brief',
@@ -237,7 +237,7 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({
                   <div className="space-y-5">
                     <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-[#168B70]">
                       <MessageSquareText className="w-4 h-4" />
-                      <span>Sample Client Message · Clinic Booking Website</span>
+                      <span>Illustrative Client Message · Clinic Booking Website</span>
                     </div>
 
                     <div className="rounded-2xl bg-white border border-[#18211F]/10 p-5 sm:p-6">
@@ -311,14 +311,14 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({
                   <div className="space-y-4">
                     <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-[#168B70]">
                       <ListChecks className="w-4 h-4" />
-                      <span>Confirmed, Unclear &amp; Missing Classification</span>
+                      <span>Specified, Needs Clarification &amp; Not Provided Classification</span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                       <div className="rounded-2xl bg-[#D6F36A]/45 border border-[#168B70]/25 p-4 space-y-2">
                         <div className="flex items-center gap-1.5 text-xs font-bold text-[#115E4B]">
                           <CheckCircle2 className="w-4 h-4 shrink-0" />
-                          <span>CONFIRMED</span>
+                          <span>SPECIFIED</span>
                         </div>
                         <div className="text-sm font-bold text-[#18211F]">
                           Online Booking &amp; Mobile Support
@@ -331,7 +331,7 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({
                       <div className="rounded-2xl bg-[#B9A7F5]/35 border border-[#522B8A]/20 p-4 space-y-2">
                         <div className="flex items-center gap-1.5 text-xs font-bold text-[#3D2473]">
                           <HelpCircle className="w-4 h-4 shrink-0" />
-                          <span>UNCLEAR</span>
+                          <span>NEEDS CLARIFICATION</span>
                         </div>
                         <div className="text-sm font-bold text-[#18211F]">
                           &ldquo;Our calendar&rdquo; &amp; &ldquo;feel confident&rdquo;
@@ -344,7 +344,7 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({
                       <div className="rounded-2xl bg-white border border-[#F06435]/40 p-4 space-y-2">
                         <div className="flex items-center gap-1.5 text-xs font-bold text-[#C2451C]">
                           <AlertCircle className="w-4 h-4 shrink-0" />
-                          <span>MISSING</span>
+                          <span>NOT PROVIDED</span>
                         </div>
                         <div className="text-sm font-bold text-[#18211F]">
                           Launch Date &amp; Patient Intake Fields
@@ -369,12 +369,12 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({
                         {
                           priority: 'CRITICAL',
                           question: 'Which calendar or practice platform does your clinic use (e.g., Google Calendar, Jane, SimplePractice)?',
-                          reason: 'Resolves unclear phrase: "connect with our calendar"',
+                          reason: 'Resolves phrase needing clarification: "connect with our calendar"',
                         },
                         {
                           priority: 'CRITICAL',
                           question: 'Do patients pay a deposit or upload insurance details while booking?',
-                          reason: 'Resolves missing compliance & payment workflow',
+                          reason: 'Resolves compliance & payment workflow that was not provided',
                         },
                         {
                           priority: 'IMPORTANT',
@@ -409,7 +409,7 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({
                     <div className="rounded-2xl bg-white border border-[#18211F]/12 p-5 space-y-3.5">
                       <div>
                         <div className="text-[11px] font-mono font-bold uppercase text-[#168B70]">
-                          Confirmed Features
+                          Specified Features
                         </div>
                         <p className="text-sm text-[#18211F] mt-1">
                           • Clinic booking website rebuild with online patient scheduling and mobile layout
@@ -420,9 +420,9 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({
                           Unresolved Decisions (Marked Explicitly)
                         </div>
                         <p className="text-sm text-[#18211F]/80 mt-1">
-                          • Calendar provider: <span className="font-semibold">To be confirmed</span>
+                          • Calendar provider: <span className="font-semibold">To be specified</span>
                           <br />• Launch deadline &amp; payment policy:{' '}
-                          <span className="font-semibold">To be confirmed</span>
+                          <span className="font-semibold">To be specified</span>
                         </p>
                       </div>
                     </div>

@@ -1,6 +1,6 @@
 {
   "name": "BriefReady",
-  "description": "From Unclear Client Requests to Verified Project Requirements. An AI-powered requirement intelligence platform foundation by Tech Dynamites.",
+  "description": "From Ambiguous Client Requests to Verified Project Requirements. An AI-powered requirement intelligence platform foundation by Tech Dynamites.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

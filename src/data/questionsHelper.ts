@@ -59,7 +59,7 @@ function findMatchingExistingQuestion(
 }
 
 /**
- * Compiles clarification questions strictly from actual Unclear and Missing
+ * Compiles clarification questions strictly from actual Needs Clarification and Not Provided
  * findings and any backend-returned questions on the analysis record.
  * Deduplicates matching backend questions by related requirement and never
  * fabricates unrelated questions.

@@ -3,7 +3,6 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
-  FileText,
   HelpCircle,
   Loader2,
   Save,
@@ -24,7 +23,6 @@ interface NewAnalysisViewProps {
   initialDraft?: AnalysisDraftInput;
   onAnalysisCompleted: (saved: SavedAnalysis) => void;
   onSaveDraft: (draft: SavedAnalysis) => void;
-  onOpenExampleWalkthrough: () => void;
   onViewDashboard: () => void;
 }
 
@@ -38,7 +36,6 @@ export const NewAnalysisView: React.FC<NewAnalysisViewProps> = ({
   initialDraft,
   onAnalysisCompleted,
   onSaveDraft,
-  onOpenExampleWalkthrough,
   onViewDashboard,
 }) => {
   const [projectName, setProjectName] = useState(
@@ -196,15 +193,37 @@ export const NewAnalysisView: React.FC<NewAnalysisViewProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-      {/* Page Heading */}
-      <div className="pb-6 border-b border-[#18211F]/10 max-w-3xl">
-        <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#18211F] text-balance">
-          Let&apos;s understand your project.
-        </h1>
-        <p className="mt-2.5 text-sm sm:text-base text-[#18211F]/75 leading-relaxed">
-          Paste the client&apos;s original message. BriefReady will identify confirmed
-          requirements, unclear statements and missing decisions.
-        </p>
+      {/* Page Heading — cobalt & turquoise studio treatment */}
+      <div className="ws-page-card rounded-2xl px-6 sm:px-8 py-7 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-16 w-64 h-64 rounded-full opacity-30 blur-3xl"
+          style={{ background: '#3449C8' }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-20 right-32 w-56 h-56 rounded-full opacity-30 blur-3xl"
+          style={{ background: '#31C5B0' }}
+        />
+        <div className="relative max-w-3xl">
+          <span
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.16em] mb-3"
+            style={{
+              background: 'rgba(52,73,200,0.1)',
+              color: '#3449C8',
+              border: '1px solid rgba(52,73,200,0.3)',
+            }}
+          >
+            AI Analysis Studio
+          </span>
+          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#18211F] text-balance">
+            Let&apos;s understand your project.
+          </h1>
+          <p className="mt-2.5 text-sm sm:text-base text-[#18211F]/75 leading-relaxed">
+            Paste the client&apos;s original message. BriefReady will identify specified
+            requirements, statements needing clarification and decisions not provided.
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -212,7 +231,7 @@ export const NewAnalysisView: React.FC<NewAnalysisViewProps> = ({
         <form
           onSubmit={handleAnalyseSubmit}
           noValidate
-          className="lg:col-span-8 bg-white rounded-xl border border-[#18211F]/12 shadow-[0_2px_6px_rgba(24,33,31,0.03)] p-6 sm:p-8 space-y-6"
+          className="lg:col-span-8 ws-page-card rounded-2xl p-6 sm:p-8 space-y-6 shadow-[0_18px_44px_-30px_rgba(52,73,200,0.4)]"
         >
           {/* Row 1: Project Name & Category */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -239,11 +258,9 @@ export const NewAnalysisView: React.FC<NewAnalysisViewProps> = ({
                 aria-describedby={
                   errors.projectName ? 'project-name-error' : undefined
                 }
-                placeholder="e.g. Northbound E-commerce Rebuild"
-                className={`w-full rounded-lg border bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#18211F] placeholder:text-[#18211F]/40 focus:outline-none focus:ring-2 focus:bg-white transition-colors disabled:opacity-60 ${
-                  errors.projectName
-                    ? 'border-[#D64F22] focus:ring-[#D64F22]'
-                    : 'border-[#18211F]/15 focus:ring-[#F06435]'
+                placeholder="e.g. E-commerce Website Rebuild"
+                className={`ws-input w-full rounded-xl px-4 py-3 text-sm ${
+                  errors.projectName ? 'border-[#D64F22]' : ''
                 }`}
               />
               {errors.projectName && (
@@ -272,7 +289,7 @@ export const NewAnalysisView: React.FC<NewAnalysisViewProps> = ({
                   setProjectCategory(e.target.value as ProjectCategory);
                   if (draftSavedId) setDraftSavedId(null);
                 }}
-                className="w-full rounded-lg border border-[#18211F]/15 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#18211F] focus:outline-none focus:ring-2 focus:ring-[#F06435] focus:bg-white transition-colors disabled:opacity-60"
+                className="ws-input w-full rounded-xl px-4 py-3 text-sm"
               >
                 {PROJECT_CATEGORIES.map((category) => (
                   <option key={category} value={category}>
@@ -292,7 +309,7 @@ export const NewAnalysisView: React.FC<NewAnalysisViewProps> = ({
               >
                 Original Client Request <span className="text-[#F06435]">*</span>
               </label>
-              <span className="text-xs font-mono text-[#18211F]/50 tabular-nums">
+              <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-md" style={{ background: 'rgba(200,232,106,0.35)', color: '#3E5A12' }}>
                 {wordCount} {wordCount === 1 ? 'word' : 'words'} · {charCount}{' '}
                 chars
               </span>
@@ -300,7 +317,7 @@ export const NewAnalysisView: React.FC<NewAnalysisViewProps> = ({
 
             <textarea
               id="original-client-request"
-              rows={8}
+              rows={9}
               disabled={isAnalyzing}
               value={originalRequest}
               onChange={(e) => {
@@ -319,11 +336,9 @@ export const NewAnalysisView: React.FC<NewAnalysisViewProps> = ({
                   ? 'client-request-error'
                   : 'client-request-help'
               }
-              placeholder="Example: Build a modern e-commerce website with payment options, customer login and an admin dashboard. Make it fast and deliver it ASAP."
-              className={`w-full rounded-lg border bg-[#FAF9F6] px-4 py-3.5 text-sm text-[#18211F] leading-relaxed placeholder:text-[#18211F]/40 focus:outline-none focus:ring-2 focus:bg-white transition-colors disabled:opacity-60 ${
-                errors.originalRequest
-                  ? 'border-[#D64F22] focus:ring-[#D64F22]'
-                  : 'border-[#18211F]/15 focus:ring-[#F06435]'
+              placeholder="Paste the client's original message here — emails, chat threads, call notes, or RFP text. BriefReady preserves it verbatim."
+              className={`ws-input w-full rounded-xl px-4 py-4 text-[15px] leading-relaxed ${
+                errors.originalRequest ? 'border-[#D64F22]' : ''
               }`}
             />
 
@@ -364,7 +379,7 @@ export const NewAnalysisView: React.FC<NewAnalysisViewProps> = ({
                 if (draftSavedId) setDraftSavedId(null);
               }}
               placeholder="Add any background details from discovery calls, target audience, existing systems, or budget boundaries..."
-              className="w-full rounded-lg border border-[#18211F]/15 bg-[#FAF9F6] px-4 py-3 text-sm text-[#18211F] leading-relaxed placeholder:text-[#18211F]/40 focus:outline-none focus:ring-2 focus:ring-[#F06435] focus:bg-white transition-colors disabled:opacity-60"
+              className="ws-input w-full rounded-xl px-4 py-3 text-sm"
             />
           </div>
 
@@ -426,7 +441,11 @@ export const NewAnalysisView: React.FC<NewAnalysisViewProps> = ({
             <button
               type="submit"
               disabled={isAnalyzing}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#F06435] hover:bg-[#DC5629] disabled:opacity-70 disabled:cursor-not-allowed rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#18211F]"
+              className="ws-btn-gradient inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm font-bold rounded-xl whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3449C8] shadow-[0_14px_32px_-14px_rgba(52,73,200,0.8)]"
+              style={{
+                background:
+                  'linear-gradient(120deg, #3449C8 0%, #3E63D8 55%, #31C5B0 135%)',
+              }}
             >
               {isAnalyzing ? (
                 <>
@@ -435,7 +454,7 @@ export const NewAnalysisView: React.FC<NewAnalysisViewProps> = ({
                 </>
               ) : (
                 <>
-                  <span>Analyse Requirements</span>
+                  <span>Analyse Project Request</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -445,64 +464,48 @@ export const NewAnalysisView: React.FC<NewAnalysisViewProps> = ({
 
         {/* Right / Contextual Guidance Panel */}
         <aside className="lg:col-span-4 space-y-5">
-          <div className="bg-white rounded-xl border border-[#18211F]/12 p-6 space-y-4">
+          <div className="ws-page-card rounded-2xl p-6 space-y-4 shadow-[0_18px_44px_-30px_rgba(52,73,200,0.4)]">
             <h2 className="text-sm font-bold text-[#18211F]">
               What BriefReady Evaluates
             </h2>
-            <div className="divide-y divide-[#18211F]/10">
-              <div className="py-3 first:pt-0">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#2F7864]">
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>Confirmed Requirements</span>
-                </div>
-                <p className="mt-1 text-xs text-[#18211F]/70 leading-relaxed pl-5">
-                  Explicitly named deliverables and user capabilities anchored to
-                  the client&apos;s exact phrasing.
-                </p>
-              </div>
 
-              <div className="py-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#D64F22]">
-                  <HelpCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>Unclear Statements</span>
-                </div>
-                <p className="mt-1 text-xs text-[#18211F]/70 leading-relaxed pl-5">
-                  Subjective terms like &ldquo;modern&rdquo;, &ldquo;fast&rdquo;, or
-                  &ldquo;ASAP&rdquo; that require concrete acceptance criteria.
-                </p>
+            {/* Specified — emerald & turquoise */}
+            <div className="rounded-xl p-4 bg-[linear-gradient(135deg,rgba(15,81,50,0.1)_0%,rgba(49,197,176,0.14)_100%)] border border-emerald-300/50">
+              <div className="flex items-center gap-2 text-xs font-bold text-emerald-800">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                <span>Specified</span>
               </div>
+              <p className="mt-1.5 text-xs text-[#18211F]/75 leading-relaxed">
+                Concrete deliverables or behaviours explicitly requested by the
+                client, anchored to their exact phrasing.
+              </p>
+            </div>
 
-              <div className="py-3 last:pb-0">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#18211F]">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>Missing Decisions</span>
-                </div>
-                <p className="mt-1 text-xs text-[#18211F]/70 leading-relaxed pl-5">
-                  Absent technical, commercial, or schedule details needed before
-                  development starts.
-                </p>
+            {/* Needs Clarification — amber & orange */}
+            <div className="rounded-xl p-4 bg-[linear-gradient(135deg,rgba(242,181,68,0.16)_0%,rgba(240,100,53,0.14)_100%)] border border-amber-300/60">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#8A5A00]">
+                <HelpCircle className="w-4 h-4 shrink-0 text-[#D97706]" />
+                <span>Needs Clarification</span>
               </div>
+              <p className="mt-1.5 text-xs text-[#18211F]/75 leading-relaxed">
+                Subjective terms like &ldquo;modern&rdquo;, &ldquo;fast&rdquo;, or
+                &ldquo;ASAP&rdquo; that require concrete acceptance criteria.
+              </p>
+            </div>
+
+            {/* Not Provided — coral & plum */}
+            <div className="rounded-xl p-4 bg-[linear-gradient(135deg,rgba(240,100,53,0.12)_0%,rgba(69,33,63,0.1)_100%)] border border-[#F28B82]/50">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#45213F]">
+                <AlertCircle className="w-4 h-4 shrink-0 text-[#F06435]" />
+                <span>Not Provided</span>
+              </div>
+              <p className="mt-1.5 text-xs text-[#18211F]/75 leading-relaxed">
+                Absent technical, commercial, or schedule details needed before
+                development starts.
+              </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-[#18211F]/12 p-6 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#18211F]">
-              <FileText className="w-4 h-4 text-[#2F7864] shrink-0" />
-              <span>See Reference Output</span>
-            </div>
-            <p className="text-xs text-[#18211F]/70 leading-relaxed">
-              Want to inspect how BriefReady structures a finished requirement review
-              and editable project brief?
-            </p>
-            <button
-              type="button"
-              onClick={onOpenExampleWalkthrough}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F06435] hover:underline cursor-pointer"
-            >
-              <span>Open Example Breakdown</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
         </aside>
       </div>
     </div>

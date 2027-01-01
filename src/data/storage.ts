@@ -14,7 +14,22 @@ export function loadSavedAnalyses(): SavedAnalysis[] {
     const raw = window.localStorage.getItem(ANALYSES_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    // Drop identifiable demonstration records seeded by earlier builds while
+    // preserving genuine user-created analyses.
+    const genuine = parsed.filter(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        item.isDemo !== true &&
+        !(typeof item.id === 'string' && item.id.startsWith('demo-')) &&
+        !(typeof item.projectName === 'string' &&
+          /\(Demo\)\s*$/.test(item.projectName))
+    );
+    if (genuine.length !== parsed.length) {
+      saveAnalysesList(genuine);
+    }
+    return genuine;
   } catch {
     return [];
   }

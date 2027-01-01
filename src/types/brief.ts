@@ -5,18 +5,21 @@ export type AppRoute =
   | 'results'
   | 'questions'
   | 'brief'
-  | 'workspace'
   | 'projects'
   | 'history'
   | 'settings'
   | 'support'
-  | 'signin';
+  | 'collaboration'
+  | 'signin'
+  | 'client-signin'
+  | 'client-portal';
 
 export type RequirementCategory = 'confirmed' | 'unclear' | 'missing';
 
 export const PROJECT_CATEGORIES = [
   'Website Development',
   'E-commerce Website',
+  'E-commerce Website Development',
   'Mobile Application',
   'Web Application',
   'Dashboard',
@@ -53,6 +56,7 @@ export interface RequirementItem {
   initialCategory?: RequirementCategory;
   clarificationResponse?: string;
   clarifiedAt?: string;
+  clientReview?: ClientRequirementReview;
 }
 
 export interface RequirementHistoryEntry {
@@ -78,6 +82,128 @@ export interface AmbiguousStatement {
   interpretationOptions: string[];
 }
 
+export interface ClientQuestionResponse {
+  answer: string;
+  submittedAt: string;
+  reviewedAt?: string;
+}
+
+export type ClientReviewAction =
+  | 'confirm'
+  | 'request-change'
+  | 'ask-clarification';
+
+export interface ClientRequirementReview {
+  action: ClientReviewAction;
+  note?: string;
+  at: string;
+  by: string;
+}
+
+export type BriefApprovalStatus =
+  | 'awaiting-review'
+  | 'changes-requested'
+  | 'approved';
+
+export interface BriefApproval {
+  status: BriefApprovalStatus;
+  by?: string;
+  at?: string;
+  note?: string;
+}
+
+export type ActivityEventType =
+  | 'project-created'
+  | 'analysis-completed'
+  | 'project-shared'
+  | 'question-answered'
+  | 'requirement-reviewed'
+  | 'brief-shared'
+  | 'brief-approved'
+  | 'brief-changes-requested'
+  | 'change-request-submitted'
+  | 'change-request-reviewed'
+  | 'deployment-updated'
+  | 'link-issue-reported';
+
+export type DeploymentEnvironment =
+  | 'production'
+  | 'staging'
+  | 'development'
+  | 'preview';
+
+export type DeploymentPlatform =
+  | 'Vercel'
+  | 'Netlify'
+  | 'Render'
+  | 'Railway'
+  | 'AWS'
+  | 'Microsoft Azure'
+  | 'Google Cloud'
+  | 'Firebase'
+  | 'Other';
+
+export interface DeploymentLink {
+  id: string;
+  /** Human label, e.g. "Production Website" or "Backend API". */
+  name: string;
+  url: string;
+  platform: DeploymentPlatform;
+  environment: DeploymentEnvironment;
+  repoUrl?: string;
+  docsUrl?: string;
+  accessInstructions?: string;
+  /** When false the link is hidden from the client portal. */
+  sharedWithClient: boolean;
+  /** Marks the primary project URL shown to the client. */
+  isPrimary: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectActivityEvent {
+  id: string;
+  type: ActivityEventType;
+  message: string;
+  at: string;
+  actor: 'owner' | 'client' | 'system';
+}
+
+export interface BriefVersionSnapshot {
+  brief: EditableBrief;
+  structuredBrief?: StructuredProjectBrief;
+}
+
+export interface BriefVersion {
+  version: number;
+  at: string;
+  /** Who triggered the update. 'system' = automatic sync after requirement changes. */
+  by: 'owner' | 'client' | 'system';
+  summary: string;
+  content: BriefVersionSnapshot;
+  approvalStatus?: BriefApprovalStatus;
+}
+
+export type ChangeRequestStatus =
+  | 'submitted'
+  | 'under-review'
+  | 'info-required'
+  | 'accepted'
+  | 'declined';
+
+export interface ChangeRequest {
+  id: string;
+  projectId: string;
+  requirementId?: string;
+  requirementTitle?: string;
+  explanation: string;
+  submittedAt: string;
+  status: ChangeRequestStatus;
+  ownerResponse?: string;
+  reviewedAt?: string;
+  updatedAt: string;
+}
+
 export interface ClarificationQuestion {
   id: string;
   question: string;
@@ -86,6 +212,9 @@ export interface ClarificationQuestion {
   priority?: QuestionPriority;
   targetCategory: RequirementCategory;
   answered?: boolean;
+  clientResponse?: ClientQuestionResponse;
+  /** Optional example answer shown to the client as a hint — never auto-submitted. */
+  suggestedResponse?: string;
 }
 
 export interface EditableBrief {
@@ -130,6 +259,10 @@ export interface SavedAnalysis {
   status: AnalysisStatus;
   rawRequest: string;
   optionalContext?: string;
+  /** Short human-readable project description shown on the client portal. */
+  description?: string;
+  /** Internal marker identifying records created by the demo seed. */
+  seedId?: string;
   analysisSummary?: string;
   requirements: RequirementItem[];
   ambiguousStatements: AmbiguousStatement[];
@@ -137,6 +270,14 @@ export interface SavedAnalysis {
   brief: EditableBrief;
   structuredBrief?: StructuredProjectBrief;
   requirementHistory?: RequirementHistoryEntry[];
+  sharedWithClient?: boolean;
+  sharedClientEmail?: string;
+  sharedAt?: string;
+  briefApproval?: BriefApproval;
+  briefVersions?: BriefVersion[];
+  changeRequests?: ChangeRequest[];
+  deployments?: DeploymentLink[];
+  activityLog?: ProjectActivityEvent[];
   createdAt: string;
   updatedAt: string;
 }

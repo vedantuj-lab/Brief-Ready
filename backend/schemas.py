@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -120,6 +120,84 @@ class AnalyzeResponse(BaseModel):
 class ErrorResponse(BaseModel):
     error: str
     code: str
+
+
+class AssistantChatTurn(BaseModel):
+    """A single prior turn in an assistant conversation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=8000)
+
+
+class AssistantChatRequest(BaseModel):
+    """Incoming payload for POST /api/assistant/chat (BriefReady AI Assistant)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    message: str = Field(..., min_length=1, max_length=8000)
+    conversation_id: Optional[str] = Field(default=None, max_length=80)
+    project_id: Optional[str] = Field(default=None, max_length=120)
+    role: Literal["public", "workspace_owner", "workspace-owner", "client"]
+    project_context: Optional[str] = Field(default=None, max_length=30000)
+    conversation_history: list[AssistantChatTurn] = Field(
+        default_factory=list, max_length=40
+    )
+
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Message cannot be empty.")
+        return cleaned
+
+    @field_validator("conversation_id")
+    @classmethod
+    def validate_conversation_id(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("project_context")
+    @classmethod
+    def validate_project_context(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class AssistantChatResponse(BaseModel):
+    """Response returned by POST /api/assistant/chat."""
+
+    success: bool
+    conversation_id: str
+    reply: str
+    context_used: Literal["general", "project"]
+    timestamp: str
+
+
+class ProjectSaveRequest(BaseModel):
+    """Owner upserts a full SavedAnalysis document (POST /api/project/save)."""
+
+    analysis: dict[str, Any]
+
+
+class ProjectActionRequest(BaseModel):
+    """Client submits a mutated analysis for whitelist-merge
+    (POST /api/project/action)."""
+
+    project_id: str = Field(..., max_length=120)
+    analysis: dict[str, Any]
+
+
+class ProjectImportRequest(BaseModel):
+    """Bulk migration of localStorage analyses (POST /api/project/import)."""
+
+    analyses: list[dict[str, Any]] = Field(default_factory=list, max_length=500)
 
 
 # Internal AI stage intermediate schemas validated by Pydantic before final assembly

@@ -22,24 +22,51 @@ const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 let pythonProcess: ChildProcess | null = null;
 let backendReadyPromise: Promise<boolean> | null = null;
 
+const IS_WINDOWS = process.platform === 'win32';
+
 function getVenvPythonPath(): string {
-  return path.resolve(__dirname, '.venv/bin/python');
+  // Windows venvs place executables under Scripts/, POSIX under bin/.
+  return path.resolve(
+    __dirname,
+    IS_WINDOWS ? '.venv/Scripts/python.exe' : '.venv/bin/python'
+  );
 }
 
-function resolvePythonExecutable(): string {
+function getVenvPipPath(): string {
+  return path.resolve(
+    __dirname,
+    IS_WINDOWS ? '.venv/Scripts/pip.exe' : '.venv/bin/pip'
+  );
+}
+
+/**
+ * Ordered candidate interpreters for this platform. `python3` does not exist
+ * on stock Windows installs, which previously left the backend permanently
+ * unavailable; `python` and the `py` launcher cover Windows, `python3`/`python`
+ * cover POSIX.
+ */
+function pythonCandidates(): string[] {
+  const candidates: string[] = [];
   const venvPython = getVenvPythonPath();
   if (fs.existsSync(venvPython)) {
-    return venvPython;
+    candidates.push(venvPython);
   }
-  return 'python3';
+  if (IS_WINDOWS) {
+    candidates.push('python', 'py', 'python3');
+  } else {
+    candidates.push('python3', 'python');
+  }
+  return candidates;
 }
 
 async function hasPythonDependencies(pythonExe: string): Promise<boolean> {
   try {
     await execFileAsync(
       pythonExe,
-      ['-c', 'import fastapi, uvicorn, pydantic, google.genai, dotenv, httpx'],
-      { cwd: __dirname, timeout: 5000 }
+      IS_WINDOWS && pythonExe === 'py'
+        ? ['-3', '-c', 'import fastapi, uvicorn, pydantic, google.genai, dotenv, httpx']
+        : ['-c', 'import fastapi, uvicorn, pydantic, google.genai, dotenv, httpx'],
+      { cwd: __dirname, timeout: 8000 }
     );
     return true;
   } catch {
@@ -48,41 +75,51 @@ async function hasPythonDependencies(pythonExe: string): Promise<boolean> {
 }
 
 async function ensurePythonEnvironment(): Promise<string> {
-  const currentExe = resolvePythonExecutable();
-  if (await hasPythonDependencies(currentExe)) {
-    return currentExe;
+  // Prefer an interpreter that already has the backend dependencies.
+  for (const candidate of pythonCandidates()) {
+    if (await hasPythonDependencies(candidate)) {
+      return candidate;
+    }
   }
 
+  // No ready interpreter — try to provision a project venv from the best
+  // available base interpreter.
+  const baseExe = IS_WINDOWS ? 'python' : 'python3';
   const venvDir = path.resolve(__dirname, '.venv');
   const venvPython = getVenvPythonPath();
-  const venvPip = path.resolve(__dirname, '.venv/bin/pip');
+  const venvPip = getVenvPipPath();
 
   if (!fs.existsSync(venvPython)) {
-    await execFileAsync('python3', ['-m', 'venv', venvDir, '--without-pip'], {
-      cwd: __dirname,
-      timeout: 30000,
-    });
-  }
-
-  if (!fs.existsSync(venvPip)) {
-    await execFileAsync(
-      'curl',
-      ['-sSf', 'https://bootstrap.pypa.io/get-pip.py', '-o', '/tmp/get-pip.py'],
-      { cwd: __dirname, timeout: 30000 }
-    );
-    await execFileAsync(venvPython, ['/tmp/get-pip.py', '--quiet'], {
+    await execFileAsync(baseExe, ['-m', 'venv', venvDir], {
       cwd: __dirname,
       timeout: 60000,
     });
-    fs.rmSync('/tmp/get-pip.py', { force: true });
   }
 
-  await execFileAsync(
-    venvPip,
-    ['install', '--quiet', '-r', path.resolve(__dirname, 'backend/requirements.txt')],
-    { cwd: __dirname, timeout: 120000 }
-  );
+  // Prefer the venv's own pip; fall back to `python -m pip` inside the venv.
+  const installPip = async (args: string[]) => {
+    try {
+      await execFileAsync(venvPip, args, { cwd: __dirname, timeout: 120000 });
+    } catch {
+      await execFileAsync(venvPython, ['-m', 'pip', ...args], {
+        cwd: __dirname,
+        timeout: 120000,
+      });
+    }
+  };
 
+  await installPip([
+    'install',
+    '--quiet',
+    '-r',
+    path.resolve(__dirname, 'backend/requirements.txt'),
+  ]);
+
+  if (!(await hasPythonDependencies(venvPython))) {
+    throw new Error(
+      'Provisioned Python environment is missing backend dependencies.'
+    );
+  }
   return venvPython;
 }
 
@@ -166,7 +203,14 @@ function getBackendReady(): Promise<boolean> {
 
 function stopFastApi(): void {
   if (pythonProcess && !pythonProcess.killed) {
-    pythonProcess.kill('SIGTERM');
+    if (IS_WINDOWS && pythonProcess.pid) {
+      // SIGTERM is not delivered on Windows; terminate the process tree instead.
+      execFile('taskkill', ['/pid', String(pythonProcess.pid), '/T', '/F'], () => {
+        /* best effort */
+      });
+    } else {
+      pythonProcess.kill('SIGTERM');
+    }
     pythonProcess = null;
   }
 }
@@ -204,6 +248,10 @@ async function startServer(): Promise<void> {
       const headers: Record<string, string> = {
         accept: req.get('accept') || 'application/json',
       };
+      const authorization = req.get('authorization');
+      if (authorization) {
+        headers['authorization'] = authorization;
+      }
       const contentType = req.get('content-type');
       if (contentType) {
         headers['content-type'] = contentType;
@@ -231,6 +279,12 @@ async function startServer(): Promise<void> {
         res.setHeader('Content-Type', responseType);
         res.send(responseBuffer);
       } catch (err) {
+        // The cached readiness promise may be stale if the backend died after
+        // booting — clear it so the next request re-provisions FastAPI.
+        backendReadyPromise = null;
+        if (pythonProcess && pythonProcess.exitCode !== null) {
+          pythonProcess = null;
+        }
         const isTimeout =
           err instanceof Error &&
           (err.name === 'TimeoutError' || err.name === 'AbortError');

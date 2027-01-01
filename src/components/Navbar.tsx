@@ -9,6 +9,7 @@ interface NavbarProps {
   onNavigate: (route: AppRoute, sectionId?: string) => void;
   activeSection?: string | null;
   entrancePhase?: HeroEntrancePhase;
+  isAuthenticated?: boolean;
 }
 
 const NAV_LINKS = [
@@ -25,6 +26,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   activeSection = null,
   entrancePhase = 'done',
+  isAuthenticated = false,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -33,7 +35,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const logoRef = useRef<HTMLAnchorElement>(null);
   const desktopNavRef = useRef<HTMLElement>(null);
   const navLinkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
-  const signInBtnRef = useRef<HTMLButtonElement>(null);
+  const openWorkspaceBtnRef = useRef<HTMLButtonElement>(null);
   const getStartedBtnRef = useRef<HTMLButtonElement>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
   const firstMobileLinkRef = useRef<HTMLAnchorElement>(null);
@@ -164,7 +166,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       runFadeUp(linkEl, 6, 520, 120 + idx * 45);
     });
 
-    runFadeUp(signInBtnRef.current, 8, 560, 210);
+    runFadeUp(openWorkspaceBtnRef.current, 8, 560, 210);
     runFadeUp(getStartedBtnRef.current, 8, 600, 255);
     runFadeUp(mobileTriggerRef.current, 8, 600, 90);
 
@@ -192,6 +194,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   const handleRouteClick = (route: AppRoute) => {
     setMobileMenuOpen(false);
     onNavigate(route);
+  };
+
+  const handleGetStarted = () => {
+    handleRouteClick(isAuthenticated ? 'dashboard' : 'signin');
   };
 
   if (!isLanding) {
@@ -246,7 +252,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => handleRouteClick('dashboard')}
+              onClick={() => handleGetStarted()}
               className="px-4 py-2 text-sm font-semibold text-[#F7F5F0] bg-[#18211F] hover:bg-[#24312E] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F06435] cursor-pointer"
             >
               Get Started
@@ -313,7 +319,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => handleRouteClick('dashboard')}
+                onClick={() => handleGetStarted()}
                 className="flex-1 py-2.5 px-4 text-sm font-semibold text-[#F7F5F0] bg-[#18211F] rounded-lg hover:bg-[#24312E] transition-colors cursor-pointer"
               >
                 Get Started
@@ -398,7 +404,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <div className="flex items-center gap-2 lg:gap-2.5 shrink-0">
             <button
-              ref={signInBtnRef}
+              ref={openWorkspaceBtnRef}
               type="button"
               onClick={() => handleRouteClick('signin')}
               className={`px-3.5 py-2 rounded-full text-xs md:text-[13px] font-medium text-[#F8F0DF]/92 hover:text-[#DDEBE3] border backdrop-blur-md transition-all duration-200 hover:scale-[1.02] whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DDEBE3] ${
@@ -413,7 +419,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               ref={getStartedBtnRef}
               type="button"
-              onClick={() => handleRouteClick('dashboard')}
+              onClick={() => handleGetStarted()}
               className={`px-4 lg:px-5 py-2 rounded-full text-xs md:text-[13px] font-semibold text-[#18211F] bg-[#F8F0DF] hover:bg-[#DDEBE3] shadow-[0_8px_22px_rgba(0,0,0,0.3)] transition-all duration-200 hover:scale-[1.03] active:scale-[0.99] whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F06435] ${
                 showPendingClass ? 'hero-pending-fade' : ''
               }`}
@@ -498,7 +504,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => handleRouteClick('dashboard')}
+              onClick={() => handleGetStarted()}
               className="flex-1 py-2.5 px-4 text-sm font-semibold text-[#18211F] bg-[#F7F5F0] hover:bg-[#DDEBE3] rounded-full transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F06435]"
             >
               Get Started

@@ -141,7 +141,7 @@ export const FeaturesSection: React.FC = () => {
             </div>
           </article>
 
-          {/* 02 — MEDIUM Card: Confirmed / Unclear / Missing Classification (Deep Violet) */}
+          {/* 02 — MEDIUM Card: Specified / Needs Clarification / Not Provided Classification (Deep Violet) */}
           <article
             style={{ transitionDelay: '120ms' }}
             className={`landing-reveal ${
@@ -159,7 +159,7 @@ export const FeaturesSection: React.FC = () => {
               </div>
 
               <h3 className="landing-heading text-xl sm:text-2xl font-bold tracking-tight">
-                Confirmed / Unclear / Missing Classification
+                Specified / Needs Clarification / Not Provided Classification
               </h3>
               <p className="landing-body mt-2.5 text-sm leading-relaxed text-white/85">
                 Separate explicit facts from subjective wording and silent decisions
@@ -173,7 +173,7 @@ export const FeaturesSection: React.FC = () => {
                 <div className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                   <span className="text-xs font-bold tracking-wide text-emerald-300">
-                    CONFIRMED
+                    SPECIFIED
                   </span>
                 </div>
                 <span className="text-xs text-white/80">Explicit &amp; unambiguous</span>
@@ -183,7 +183,7 @@ export const FeaturesSection: React.FC = () => {
                 <div className="flex items-center gap-2.5">
                   <HelpCircle className="w-4 h-4 text-orange-400 shrink-0" />
                   <span className="text-xs font-bold tracking-wide text-orange-300">
-                    UNCLEAR
+                    NEEDS CLARIFICATION
                   </span>
                 </div>
                 <span className="text-xs text-white/80">Vague or subjective term</span>
@@ -193,7 +193,7 @@ export const FeaturesSection: React.FC = () => {
                 <div className="flex items-center gap-2.5">
                   <AlertOctagon className="w-4 h-4 text-rose-400 shrink-0" />
                   <span className="text-xs font-bold tracking-wide text-rose-300">
-                    MISSING
+                    NOT PROVIDED
                   </span>
                 </div>
                 <span className="text-xs text-white/80">Decision absent from request</span>
@@ -222,7 +222,7 @@ export const FeaturesSection: React.FC = () => {
                 Evidence-Linked Findings
               </h3>
               <p className="landing-body mt-2 text-sm leading-relaxed text-[#E4E7F2]/80">
-                Every Confirmed and Unclear item keeps its exact verbatim phrase from the
+                Every Specified and Needs Clarification item keeps its exact verbatim phrase from the
                 original client message—unverified assumptions are flagged for review.
               </p>
             </div>
@@ -268,7 +268,7 @@ export const FeaturesSection: React.FC = () => {
               <div className="rounded-xl bg-[#20232B] text-white px-3.5 py-2.5 text-xs">
                 <span className="font-mono text-[#FFB89A]">&ldquo;fast&rdquo;</span>
                 <span className="block text-white/75 mt-0.5">
-                  Missing latency / load target
+                  Unspecified latency / load target
                 </span>
               </div>
               <div className="rounded-xl bg-[#522B8A] text-white px-3.5 py-2.5 text-xs">
@@ -295,7 +295,7 @@ export const FeaturesSection: React.FC = () => {
                 Context-Aware Gap Analysis
               </h3>
               <p className="landing-body mt-2 text-sm leading-relaxed text-white/82">
-                Checks missing decisions tailored to each category—from e-commerce gateways
+                Checks for decisions not provided, tailored to each category—from e-commerce gateways
                 to automation retry logic.
               </p>
             </div>
@@ -361,19 +361,19 @@ export const FeaturesSection: React.FC = () => {
               </h3>
               <p className="landing-body mt-2 text-sm leading-relaxed text-white/88">
                 Ten structured sections generated strictly from verified scope—unstated
-                constraints explicitly show &ldquo;To be confirmed&rdquo;.
+                constraints explicitly show &ldquo;To be specified&rdquo;.
               </p>
             </div>
 
             <div className="mt-5 rounded-xl bg-white text-[#20232B] p-3.5 text-xs space-y-1.5">
               <div className="font-bold text-[#2B3EC2]">Your Project Brief</div>
               <div className="flex justify-between text-[#20232B]/75 border-b border-[#20232B]/10 pb-1">
-                <span>Confirmed Features</span>
+                <span>Specified Features</span>
                 <span className="font-mono text-[#168B70]">Verified</span>
               </div>
               <div className="flex justify-between text-[#20232B]/75">
                 <span>Project Constraints</span>
-                <span className="font-mono text-[#522B8A]">To be confirmed</span>
+                <span className="font-mono text-[#522B8A]">To be specified</span>
               </div>
             </div>
           </article>
@@ -408,7 +408,7 @@ export const FeaturesSection: React.FC = () => {
               <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
                 <div className="rounded-2xl bg-[#20232B]/90 border border-rose-400/35 p-4 flex flex-col justify-between">
                   <span className="text-[11px] font-mono font-bold text-rose-300">
-                    INITIAL · MISSING
+                    INITIAL · NOT PROVIDED
                   </span>
                   <div className="mt-2 text-sm font-bold text-white">
                     Payment Provider
@@ -432,13 +432,13 @@ export const FeaturesSection: React.FC = () => {
 
                 <div className="rounded-2xl bg-[#20232B]/90 border border-emerald-400/45 p-4 flex flex-col justify-between">
                   <span className="text-[11px] font-mono font-bold text-emerald-300">
-                    UPDATED · CONFIRMED
+                    UPDATED · SPECIFIED
                   </span>
                   <div className="mt-2 text-sm font-bold text-white">
                     Payment Provider: Razorpay
                   </div>
                   <p className="mt-1 text-xs text-emerald-300/85">
-                    Confirmed via clarification
+                    Specified via clarification
                   </p>
                 </div>
               </div>

@@ -15,7 +15,7 @@ const FAILURE_MODES = [
     number: '02',
     title: 'Scope disagreements mid-delivery',
     summary:
-      'When missing decisions—such as user roles, third-party integrations, or admin workflows—are left unstated at intake, teams discover them halfway through implementation.',
+      'When decisions not provided—such as user roles, third-party integrations, or admin workflows—are left unstated at intake, teams discover them halfway through implementation.',
     consequence: 'Engineers pause delivery while project leads renegotiate scope and budget.',
     Icon: AlertTriangle,
   },
